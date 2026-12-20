@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ماسح الباركود الذكي v6</title>
+  <title>ماسح الباركود الذكي v7</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -14,11 +14,15 @@
   <link rel="manifest" href="manifest.json" />
   <link id="apple-icon" rel="apple-touch-icon" href="" />
 
-  <!-- محرك QR (jsQR) + محرك مساند لباركود الشحن (ZXing) -->
+  <!-- مكتبات القراءة والإنشاء مع روابط بديلة تلقائية -->
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"
           onerror="loadScript('https://unpkg.com/jsqr@1.4.0/dist/jsQR.js')"></script>
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js"
           onerror="loadScript('https://unpkg.com/@zxing/library@0.20.0/umd/index.min.js')"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"
+          onerror="loadScript('https://unpkg.com/jsbarcode@3.11.6/dist/JsBarcode.all.min.js')"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"
+          onerror="loadScript('https://unpkg.com/qrcode-generator@1.4.4/qrcode.js')"></script>
   <script>
     function loadScript(url) {
       var s = document.createElement("script");
@@ -34,6 +38,7 @@
       --card-border: #334155;
       --primary: #3b82f6;
       --success: #10b981;
+      --warning: #f59e0b;
       --danger: #ef4444;
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -75,6 +80,33 @@
     }
     .icon-btn.active { background: var(--primary); border-color: var(--primary); }
 
+    /* التبويب الرئيسي: الماسح / الإنشاء */
+    .main-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #0b1120;
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      margin-bottom: 12px;
+    }
+    .main-nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .main-nav-btn.active {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
     .mode-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -89,9 +121,9 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      padding: 9px;
+      padding: 8px;
       border-radius: 9px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -178,13 +210,13 @@
       border: none;
       border-radius: 12px;
       padding: 11px 8px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 5px;
       color: #fff;
       background: var(--primary);
       text-align: center;
@@ -249,7 +281,7 @@
       margin-bottom: 10px;
     }
     .country-main {
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       color: #f8fafc;
       display: flex;
@@ -267,38 +299,190 @@
       direction: ltr;
     }
     .country-note {
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       color: var(--muted);
-      margin-top: 5px;
+      margin-top: 4px;
       line-height: 1.4;
     }
 
+    /* بطاقة المنتج والسعرات الحرارية */
     .product-info-box {
       display: none;
       background: var(--bg);
       border: 1px solid var(--card-border);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 12px;
       margin-bottom: 12px;
       font-size: 0.84rem;
-      line-height: 1.6;
+      line-height: 1.55;
     }
     .product-flex { display: flex; gap: 10px; align-items: center; }
     .product-thumb {
-      width: 58px;
-      height: 58px;
+      width: 60px;
+      height: 60px;
       object-fit: contain;
       background: #fff;
       border-radius: 8px;
       padding: 3px;
       flex-shrink: 0;
     }
-    .product-title { font-weight: 700; color: #f8fafc; }
+    .product-title { font-weight: 700; color: #f8fafc; font-size: 0.94rem; }
     .product-sub { color: var(--muted); font-size: 0.79rem; }
     .product-mfg { color: #6ee7b7; font-weight: 600; font-size: 0.8rem; margin-top: 2px; }
 
+    .nutri-box {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--card-border);
+    }
+    .nutri-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .nutri-title { font-weight: 700; font-size: 0.88rem; color: #fde68a; }
+    .nutri-score-badge {
+      padding: 2px 9px;
+      border-radius: 14px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #fff;
+      text-transform: uppercase;
+    }
+    .ns-a { background: #15803d; }
+    .ns-b { background: #65a30d; }
+    .ns-c { background: #ca8a04; }
+    .ns-d { background: #ea580c; }
+    .ns-e { background: #dc2626; }
+
+    .nutri-switch {
+      display: inline-flex;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 2px;
+      margin-bottom: 8px;
+    }
+    .nutri-switch button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .nutri-switch button.active { background: var(--primary); color: #fff; }
+
+    .cal-hero {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(239, 68, 68, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .cal-num { font-size: 1.15rem; font-weight: 800; color: #fcd34d; direction: ltr; }
+
+    .nutri-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .nutri-cell {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+    .nutri-label { font-size: 0.7rem; color: var(--muted); }
+    .nutri-val { font-size: 0.85rem; font-weight: 700; color: #f8fafc; margin-top: 2px; direction: ltr; }
+
+    .ingredients-details {
+      margin-top: 8px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .ingredients-details summary { cursor: pointer; color: #93c5fd; font-weight: 600; }
+    .ingredients-details p { margin: 6px 0 0; line-height: 1.5; color: #cbd5e1; }
+
     .result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
+    /* قسم إنشاء الباركود */
+    .gen-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .gen-card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+
+    .field-group { margin-bottom: 11px; }
+    .field-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .input-ctrl {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .input-ctrl:focus { border-color: var(--primary); }
+    .ltr-input { direction: ltr; text-align: left; }
+
+    .gen-preview-box {
+      display: none;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 14px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    #genCanvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .gen-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .gen-error {
+      display: none;
+      margin-top: 10px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+    }
+
+    /* السجل */
     .history-section {
       background: var(--card);
       border: 1px solid var(--card-border);
@@ -325,13 +509,14 @@
     .history-code { font-family: monospace; font-size: 0.95rem; direction: ltr; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .history-meta { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
     .history-country { font-size: 0.78rem; color: #93c5fd; margin-top: 2px; }
+    .history-extra { font-size: 0.76rem; color: #fcd34d; margin-top: 2px; }
     .empty-msg { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 14px 0; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>📷 ماسح الباركود v6</h1>
+      <h1>📷 ماسح الباركود v7</h1>
       <div class="header-actions">
         <button id="switchCamBtn" class="icon-btn" title="تبديل الكاميرا" style="display:none;">🔄</button>
         <button id="soundToggle" class="icon-btn active" title="الصوت">🔊</button>
@@ -339,73 +524,153 @@
       </div>
     </header>
 
-    <div class="mode-tabs">
-      <button class="mode-tab active" data-mode="all">الكل (QR + منتجات)</button>
-      <button class="mode-tab" data-mode="product">باركود المنتجات (أسرع)</button>
+    <!-- التنقل الرئيسي بين الماسح والإنشاء -->
+    <div class="main-nav">
+      <button class="main-nav-btn active" data-view="scanner">📷 ماسح الباركود</button>
+      <button class="main-nav-btn" data-view="generator">✨ إنشاء باركود</button>
     </div>
 
-    <div class="scanner-wrapper">
-      <video id="video" playsinline webkit-playsinline muted autoplay></video>
-      <div class="overlay">
-        <div id="guideBox" class="guide-box mode-all">
-          <div class="laser"></div>
+    <!-- ==================== قسم الماسح ==================== -->
+    <div id="scannerView">
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="all">الكل (QR + منتجات)</button>
+        <button class="mode-tab" data-mode="product">باركود المنتجات (أسرع)</button>
+      </div>
+
+      <div class="scanner-wrapper">
+        <video id="video" playsinline webkit-playsinline muted autoplay></video>
+        <div class="overlay">
+          <div id="guideBox" class="guide-box mode-all">
+            <div class="laser"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="diagBar" class="diag-bar">v7 • جاري فحص المحركات...</div>
+
+      <div id="zoomBox" class="zoom-box">
+        <span>🔍 تقريب</span>
+        <input id="zoomSlider" type="range" min="1" max="3" step="0.1" value="1" />
+        <span id="zoomVal">1.0x</span>
+      </div>
+
+      <div class="scanner-controls">
+        <button id="toggleScanBtn" class="btn">▶️ تشغيل</button>
+        <label for="captureInput" class="btn btn-secondary">📸 التقاط فوري</label>
+        <input type="file" id="captureInput" accept="image/*" capture="environment" style="display:none;" />
+        <label for="fileInput" class="btn btn-secondary">🖼️ من الصور</label>
+        <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+      </div>
+
+      <div id="statusBanner" class="status-banner">جاري تهيئة الكاميرا...</div>
+
+      <div id="resultCard" class="result-card">
+        <div class="result-header">
+          <span style="font-weight:700; font-size:0.9rem;">✅ تم المسح بنجاح</span>
+          <span id="resultFormat" class="badge">EAN-13</span>
+        </div>
+
+        <div id="resultValue" class="result-value"></div>
+        <div id="expandedSub" class="expanded-sub"></div>
+
+        <div id="countryBox" class="country-box">
+          <div class="country-main">
+            <span id="countryName">🌍 جاري التحديد...</span>
+            <span id="countryPrefix" class="prefix-tag">GS1</span>
+          </div>
+          <div class="country-note">دولة تسجيل الباركود (GS1) — قد يختلف موقع المصنع الفعلي لبعض الشركات العالمية.</div>
+        </div>
+
+        <div id="productInfoBox" class="product-info-box"></div>
+
+        <div class="result-actions">
+          <button id="copyBtn" class="btn btn-secondary">📋 نسخ</button>
+          <a id="actionLinkBtn" href="#" target="_blank" rel="noopener" class="btn btn-success" style="text-decoration:none;">🔍 بحث عن المنتج</a>
+        </div>
+      </div>
+
+      <div class="history-section">
+        <div class="history-header">
+          <h2>📋 السجل (<span id="historyCount">0</span>)</h2>
+          <div class="history-tools">
+            <button id="exportCsvBtn" class="btn btn-secondary small-btn">📥 تصدير Excel</button>
+            <button id="clearHistoryBtn" class="btn btn-danger small-btn">🗑️ مسح</button>
+          </div>
+        </div>
+        <div id="historyList" class="history-list">
+          <div class="empty-msg">لا توجد عمليات مسح سابقة</div>
         </div>
       </div>
     </div>
 
-    <div id="diagBar" class="diag-bar">v6 • جاري فحص المحركات...</div>
+    <!-- ==================== قسم إنشاء الباركود ==================== -->
+    <div id="generatorView" style="display:none;">
+      <div class="gen-card">
+        <h2>✨ إنشاء رمز QR أو باركود تجاري</h2>
 
-    <div id="zoomBox" class="zoom-box">
-      <span>🔍 تقريب</span>
-      <input id="zoomSlider" type="range" min="1" max="3" step="0.1" value="1" />
-      <span id="zoomVal">1.0x</span>
-    </div>
-
-    <div class="scanner-controls">
-      <button id="toggleScanBtn" class="btn">▶️ تشغيل</button>
-      <label for="captureInput" class="btn btn-secondary">📸 التقاط فوري</label>
-      <input type="file" id="captureInput" accept="image/*" capture="environment" style="display:none;" />
-      <label for="fileInput" class="btn btn-secondary">🖼️ من الصور</label>
-      <input type="file" id="fileInput" accept="image/*" style="display:none;" />
-    </div>
-
-    <div id="statusBanner" class="status-banner">جاري تهيئة الكاميرا...</div>
-
-    <div id="resultCard" class="result-card">
-      <div class="result-header">
-        <span style="font-weight:700; font-size:0.9rem;">✅ تم المسح بنجاح</span>
-        <span id="resultFormat" class="badge">EAN-13</span>
-      </div>
-
-      <div id="resultValue" class="result-value"></div>
-      <div id="expandedSub" class="expanded-sub"></div>
-
-      <div id="countryBox" class="country-box">
-        <div class="country-main">
-          <span id="countryName">🌍 جاري التحديد...</span>
-          <span id="countryPrefix" class="prefix-tag">GS1</span>
+        <div class="field-group">
+          <label for="genType">نوع الرمز</label>
+          <select id="genType" class="input-ctrl">
+            <option value="QR_TEXT">رمز QR — نص أو رابط</option>
+            <option value="QR_WIFI">رمز QR — شبكة Wi-Fi</option>
+            <option value="QR_WA">رمز QR — محادثة واتساب</option>
+            <option value="EAN13">باركود منتج — EAN-13 (12 أو 13 رقم)</option>
+            <option value="UPC">باركود منتج — UPC-A (11 أو 12 رقم)</option>
+            <option value="CODE128">باركود شحن وجرد — Code 128</option>
+          </select>
         </div>
-        <div class="country-note">دولة تسجيل الباركود (GS1) — قد يختلف موقع المصنع الفعلي لبعض الشركات العالمية.</div>
-      </div>
 
-      <div id="productInfoBox" class="product-info-box"></div>
-
-      <div class="result-actions">
-        <button id="copyBtn" class="btn btn-secondary">📋 نسخ</button>
-        <a id="actionLinkBtn" href="#" target="_blank" rel="noopener" class="btn btn-success" style="text-decoration:none;">🔍 بحث عن المنتج</a>
-      </div>
-    </div>
-
-    <div class="history-section">
-      <div class="history-header">
-        <h2>📋 السجل (<span id="historyCount">0</span>)</h2>
-        <div class="history-tools">
-          <button id="exportCsvBtn" class="btn btn-secondary small-btn">📥 تصدير Excel</button>
-          <button id="clearHistoryBtn" class="btn btn-danger small-btn">🗑️ مسح</button>
+        <!-- حقل النص/الأرقام العام -->
+        <div id="genStandardFields">
+          <div class="field-group">
+            <label id="genInputLabel" for="genTextInput">النص أو الرابط</label>
+            <input id="genTextInput" class="input-ctrl" type="text" placeholder="مثال: https://example.com أو أي نص عربي" />
+          </div>
         </div>
-      </div>
-      <div id="historyList" class="history-list">
-        <div class="empty-msg">لا توجد عمليات مسح سابقة</div>
+
+        <!-- حقول شبكة Wi-Fi -->
+        <div id="genWifiFields" style="display:none;">
+          <div class="field-group">
+            <label for="wifiSsid">اسم الشبكة (SSID)</label>
+            <input id="wifiSsid" class="input-ctrl ltr-input" type="text" placeholder="MyHomeWiFi" />
+          </div>
+          <div class="field-group">
+            <label for="wifiPass">كلمة المرور</label>
+            <input id="wifiPass" class="input-ctrl ltr-input" type="text" placeholder="••••••••" />
+          </div>
+          <div class="field-group">
+            <label for="wifiEnc">نوع التشفير</label>
+            <select id="wifiEnc" class="input-ctrl">
+              <option value="WPA">WPA / WPA2 / WPA3 (الأكثر شيوعاً)</option>
+              <option value="WEP">WEP</option>
+              <option value="nopass">شبكة مفتوحة بدون كلمة مرور</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- حقول واتساب -->
+        <div id="genWaFields" style="display:none;">
+          <div class="field-group">
+            <label for="waPhone">رقم الجوال مع رمز الدولة (بدون + أو أصفار)</label>
+            <input id="waPhone" class="input-ctrl ltr-input" type="tel" placeholder="9665XXXXXXXX" />
+          </div>
+          <div class="field-group">
+            <label for="waMsg">رسالة جاهزة (اختياري)</label>
+            <input id="waMsg" class="input-ctrl" type="text" placeholder="السلام عليكم، أستفسر عن..." />
+          </div>
+        </div>
+
+        <button id="generateBtn" class="btn" style="width:100%; padding:13px; font-size:0.95rem;">⚡ توليد الرمز الآن</button>
+
+        <div id="genError" class="gen-error"></div>
+
+        <div id="genPreviewBox" class="gen-preview-box">
+          <canvas id="genCanvas"></canvas>
+          <div class="gen-actions">
+            <button id="shareGenBtn" class="btn btn-success">📤 حفظ / مشاركة</button>
+            <button id="downloadGenBtn" class="btn btn-secondary">📥 تنزيل PNG</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -563,44 +828,167 @@
     function isValidUpca(upca12) {
       if (!/^\d{12}$/.test(upca12)) return false;
       let sum = 0;
-      for (let k = 0; k < 11; k++) {
-        sum += (upca12.charCodeAt(k) - 48) * (k % 2 === 0 ? 3 : 1);
-      }
+      for (let k = 0; k < 11; k++) sum += (upca12.charCodeAt(k) - 48) * (k % 2 === 0 ? 3 : 1);
       return ((10 - (sum % 10)) % 10) === (upca12.charCodeAt(11) - 48);
     }
 
     function getCountryFromBarcode(code, format = "", expanded = "") {
       const clean = String(code || "").trim();
       let ean = "";
-
-      if (expanded && /^\d{12}$/.test(expanded)) {
-        ean = "0" + expanded;
-      } else if (/UPC_E/i.test(format) && /^[01]\d{7}$/.test(clean)) {
+      if (expanded && /^\d{12}$/.test(expanded)) ean = "0" + expanded;
+      else if (/UPC_E/i.test(format) && /^[01]\d{7}$/.test(clean)) {
         const exp = expandUpceString(clean);
         if (exp) ean = "0" + exp;
-      } else if (/^\d{13}$/.test(clean)) {
-        ean = clean;
-      } else if (/^\d{12}$/.test(clean)) {
-        ean = "0" + clean;
-      } else if (/^\d{8}$/.test(clean)) {
-        ean = clean;
-      } else {
-        return null;
-      }
+      } else if (/^\d{13}$/.test(clean)) ean = clean;
+      else if (/^\d{12}$/.test(clean)) ean = "0" + clean;
+      else if (/^\d{8}$/.test(clean)) ean = clean;
+      else return null;
 
       const prefixStr = ean.slice(0, 3);
       const prefixNum = parseInt(prefixStr, 10);
       for (const [start, end, name] of GS1_RANGES) {
-        if (prefixNum >= start && prefixNum <= end) {
-          return { name, prefix: prefixStr };
-        }
+        if (prefixNum >= start && prefixNum <= end) return { name, prefix: prefixStr };
       }
       return { name: "🌍 دولة غير مدرجة", prefix: prefixStr };
     }
 
+    // =========================================================
+    // 2) جلب بيانات المنتج + السعرات والقيم الغذائية
+    // =========================================================
     let lookupReqId = 0;
+    let lastProductData = null;
+    let nutriMode = "100g";
+
+    function fmtNum(val, unit = "جم", decimals = 1) {
+      if (val === undefined || val === null || val === "" || isNaN(Number(val))) return "—";
+      const n = Number(val);
+      return (n % 1 === 0 ? n.toFixed(0) : n.toFixed(decimals)) + " " + unit;
+    }
+
+    function extractNutrition(nutriments, suffix) {
+      if (!nutriments) return null;
+      let kcal = nutriments["energy-kcal_" + suffix];
+      if ((kcal === undefined || kcal === null) && nutriments["energy_" + suffix] !== undefined) {
+        kcal = Number(nutriments["energy_" + suffix]) / 4.184;
+      }
+      const fat = nutriments["fat_" + suffix];
+      const satFat = nutriments["saturated-fat_" + suffix];
+      const carbs = nutriments["carbohydrates_" + suffix];
+      const sugars = nutriments["sugars_" + suffix];
+      const protein = nutriments["proteins_" + suffix];
+      let salt = nutriments["salt_" + suffix];
+      if ((salt === undefined || salt === null) && nutriments["sodium_" + suffix] !== undefined) {
+        salt = Number(nutriments["sodium_" + suffix]) * 2.5;
+      }
+      const hasAny = [kcal, fat, carbs, sugars, protein, salt].some(v => v !== undefined && v !== null && v !== "");
+      if (!hasAny) return null;
+      return { kcal, fat, satFat, carbs, sugars, protein, salt };
+    }
+
+    function renderProductCard(product) {
+      const box = document.getElementById("productInfoBox");
+      if (!product) {
+        box.innerHTML = `<span style="color:var(--muted);">ℹ️ لم تتوفر بطاقة تفصيلية لهذا المنتج في قاعدة البيانات المفتوحة — اضغط «بحث عن المنتج» بالأسفل.</span>`;
+        return;
+      }
+
+      const name = product.product_name_ar || product.product_name || "منتج مسجل";
+      const brand = product.brands || "";
+      const qty = product.quantity || "";
+      const servingSize = product.serving_size || "";
+      const mfg = product.manufacturing_places || product.origins || "";
+      const countries = product.countries || "";
+      const img = product.image_small_url || "";
+      const ns = (product.nutriscore_grade || "").toLowerCase();
+      const ingredients = product.ingredients_text_ar || product.ingredients_text || "";
+
+      const n100 = extractNutrition(product.nutriments, "100g");
+      const nServ = extractNutrition(product.nutriments, "serving");
+      if (nutriMode === "serving" && !nServ) nutriMode = "100g";
+      if (nutriMode === "100g" && !n100 && nServ) nutriMode = "serving";
+
+      const activeNutri = nutriMode === "serving" ? nServ : n100;
+      const modeLabel = nutriMode === "serving"
+        ? (servingSize ? `لكل حصة (${servingSize})` : "لكل حصة")
+        : "لكل 100 جم / مل";
+
+      let nutriHtml = "";
+      if (activeNutri) {
+        const scoreBadge = ["a", "b", "c", "d", "e"].includes(ns)
+          ? `<span class="nutri-score-badge ns-${ns}">التقييم الغذائي: ${ns.toUpperCase()}</span>`
+          : "";
+
+        const switchHtml = (n100 && nServ) ? `
+          <div class="nutri-switch">
+            <button class="${nutriMode === "100g" ? "active" : ""}" onclick="setNutriMode('100g')">لكل 100 جم/مل</button>
+            <button class="${nutriMode === "serving" ? "active" : ""}" onclick="setNutriMode('serving')">لكل حصة${servingSize ? " (" + escapeHtml(servingSize) + ")" : ""}</button>
+          </div>
+        ` : "";
+
+        const kcalText = (activeNutri.kcal !== undefined && activeNutri.kcal !== null && !isNaN(Number(activeNutri.kcal)))
+          ? `${Math.round(Number(activeNutri.kcal))} kcal`
+          : "غير متوفرة";
+
+        nutriHtml = `
+          <div class="nutri-box">
+            <div class="nutri-header">
+              <span class="nutri-title">🔥 السعرات والقيم الغذائية</span>
+              ${scoreBadge}
+            </div>
+            ${switchHtml}
+            <div class="cal-hero">
+              <span>السعرات الحرارية (${escapeHtml(modeLabel)})</span>
+              <span class="cal-num">${kcalText}</span>
+            </div>
+            <div class="nutri-grid">
+              <div class="nutri-cell"><div class="nutri-label">السكريات</div><div class="nutri-val">${fmtNum(activeNutri.sugars)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">الدهون</div><div class="nutri-val">${fmtNum(activeNutri.fat)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">دهون مشبعة</div><div class="nutri-val">${fmtNum(activeNutri.satFat)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">كربوهيدرات</div><div class="nutri-val">${fmtNum(activeNutri.carbs)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">بروتين</div><div class="nutri-val">${fmtNum(activeNutri.protein)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">ملح</div><div class="nutri-val">${fmtNum(activeNutri.salt, "جم", 2)}</div></div>
+            </div>
+            ${ingredients ? `
+              <details class="ingredients-details">
+                <summary>📝 عرض المكونات</summary>
+                <p>${escapeHtml(ingredients)}</p>
+              </details>
+            ` : ""}
+          </div>
+        `;
+      } else if (ingredients) {
+        nutriHtml = `
+          <details class="ingredients-details" style="margin-top:10px;">
+            <summary>📝 عرض المكونات</summary>
+            <p>${escapeHtml(ingredients)}</p>
+          </details>
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="product-flex">
+          ${img ? `<img class="product-thumb" src="${escapeHtml(img)}" alt="product" />` : ""}
+          <div>
+            <div class="product-title">📦 ${escapeHtml(name)}</div>
+            ${brand ? `<div class="product-sub">العلامة التجارية: ${escapeHtml(brand)}${qty ? " • " + escapeHtml(qty) : ""}</div>` : (qty ? `<div class="product-sub">الحجم: ${escapeHtml(qty)}</div>` : "")}
+            ${mfg ? `<div class="product-mfg">🏭 مكان التصنيع/المنشأ: ${escapeHtml(mfg)}</div>` : ""}
+            ${!mfg && countries ? `<div class="product-sub">🌐 يُباع في: ${escapeHtml(countries)}</div>` : ""}
+          </div>
+        </div>
+        ${nutriHtml}
+      `;
+    }
+
+    function setNutriMode(mode) {
+      nutriMode = mode;
+      if (lastProductData) renderProductCard(lastProductData);
+    }
+
     async function fetchProductDetails(code, expandedCode = "") {
       const box = document.getElementById("productInfoBox");
+      lastProductData = null;
+      nutriMode = "100g";
+
       if (!/^\d{8,14}$/.test(code)) {
         box.style.display = "none";
         return;
@@ -608,9 +996,9 @@
 
       const reqId = ++lookupReqId;
       box.style.display = "block";
-      box.innerHTML = `<span style="color:var(--muted);">🔎 جاري البحث عن اسم المنتج ومكان التصنيع...</span>`;
+      box.innerHTML = `<span style="color:var(--muted);">🔎 جاري جلب اسم المنتج والسعرات الحرارية...</span>`;
 
-      const fields = "product_name,product_name_ar,brands,manufacturing_places,origins,countries,image_small_url";
+      const fields = "product_name,product_name_ar,brands,quantity,serving_size,manufacturing_places,origins,countries,image_small_url,nutriscore_grade,nutriments,ingredients_text_ar,ingredients_text";
       const candidates = [];
       if (expandedCode) {
         candidates.push("0" + expandedCode);
@@ -628,7 +1016,7 @@
         for (const url of urls) {
           try {
             const ctrl = new AbortController();
-            const t = setTimeout(() => ctrl.abort(), 3500);
+            const t = setTimeout(() => ctrl.abort(), 4000);
             const res = await fetch(url, { signal: ctrl.signal });
             clearTimeout(t);
             if (!res.ok) continue;
@@ -644,32 +1032,22 @@
 
       if (reqId !== lookupReqId) return;
 
-      if (!product) {
-        box.innerHTML = `<span style="color:var(--muted);">ℹ️ لم تتوفر بطاقة تفصيلية لهذا المنتج في قاعدة البيانات المفتوحة — اضغط «بحث عن المنتج» بالأسفل.</span>`;
-        return;
+      lastProductData = product;
+      renderProductCard(product);
+
+      // تحديث آخر عنصر في السجل باسم المنتج والسعرات
+      if (product) {
+        const pName = product.product_name_ar || product.product_name || "";
+        const n100 = extractNutrition(product.nutriments, "100g");
+        const kcal = (n100 && n100.kcal !== undefined && !isNaN(Number(n100.kcal)))
+          ? `${Math.round(Number(n100.kcal))} kcal/100g`
+          : "";
+        enrichHistoryItem(code, pName, kcal);
       }
-
-      const name = product.product_name_ar || product.product_name || "منتج مسجل";
-      const brand = product.brands || "";
-      const mfg = product.manufacturing_places || product.origins || "";
-      const countries = product.countries || "";
-      const img = product.image_small_url || "";
-
-      box.innerHTML = `
-        <div class="product-flex">
-          ${img ? `<img class="product-thumb" src="${escapeHtml(img)}" alt="product" />` : ""}
-          <div>
-            <div class="product-title">📦 ${escapeHtml(name)}</div>
-            ${brand ? `<div class="product-sub">العلامة التجارية: ${escapeHtml(brand)}</div>` : ""}
-            ${mfg ? `<div class="product-mfg">🏭 مكان التصنيع/المنشأ: ${escapeHtml(mfg)}</div>` : ""}
-            ${!mfg && countries ? `<div class="product-sub">🌐 يُباع في: ${escapeHtml(countries)}</div>` : ""}
-          </div>
-        </div>
-      `;
     }
 
     // =========================================================
-    // 2) محرك مدمج سريع لقراءة EAN-13 / UPC-A / EAN-8 / UPC-E
+    // 3) محرك مدمج سريع لقراءة EAN-13 / UPC-A / EAN-8 / UPC-E
     // =========================================================
     const EAN_L = [
       [3,2,1,1], [2,2,2,1], [2,1,2,2], [1,4,1,1], [1,1,3,2],
@@ -720,7 +1098,6 @@
     function decode1DRuns(runs) {
       const rLen = runs.length;
 
-      // 1) EAN-13 / UPC-A (59 مقطعاً)
       for (let i = 0; i <= rLen - 59; i += 2) {
         const u = (runs[i] + runs[i + 1] + runs[i + 2]) / 3;
         if (u < 1.0) continue;
@@ -778,7 +1155,6 @@
         }
       }
 
-      // 2) EAN-8 (43 مقطعاً)
       for (let i = 0; i <= rLen - 43; i += 2) {
         const u = (runs[i] + runs[i + 1] + runs[i + 2]) / 3;
         if (u < 1.0) continue;
@@ -814,7 +1190,6 @@
         }
       }
 
-      // 3) UPC-E (33 مقطعاً — للعبوات الصغيرة مثل 0 405180 6)
       for (let i = 0; i <= rLen - 33; i += 2) {
         const u = (runs[i] + runs[i + 1] + runs[i + 2]) / 3;
         if (u < 1.0) continue;
@@ -895,7 +1270,6 @@
       return null;
     }
 
-    // مسح يبدأ من خط المنتصف (الليزر الأحمر) للسرعة القصوى
     const LIVE_RATIOS = [0.50, 0.44, 0.56, 0.37, 0.63, 0.29, 0.71, 0.20, 0.80];
 
     function scanImageFor1D(imageData, ratios, biases, includeVertical = false) {
@@ -944,7 +1318,180 @@
     }
 
     // =========================================================
-    // 3) إعدادات التطبيق والكاميرا السريعة
+    // 4) إنشاء الباركود و QR Code
+    // =========================================================
+    let lastGenFileName = "barcode.png";
+
+    function updateGenFields() {
+      const type = document.getElementById("genType").value;
+      const std = document.getElementById("genStandardFields");
+      const wifi = document.getElementById("genWifiFields");
+      const wa = document.getElementById("genWaFields");
+      const lbl = document.getElementById("genInputLabel");
+      const inp = document.getElementById("genTextInput");
+
+      std.style.display = "none";
+      wifi.style.display = "none";
+      wa.style.display = "none";
+      document.getElementById("genError").style.display = "none";
+
+      if (type === "QR_WIFI") {
+        wifi.style.display = "block";
+      } else if (type === "QR_WA") {
+        wa.style.display = "block";
+      } else {
+        std.style.display = "block";
+        inp.classList.toggle("ltr-input", type !== "QR_TEXT");
+        if (type === "QR_TEXT") {
+          lbl.textContent = "النص أو الرابط";
+          inp.placeholder = "مثال: https://example.com أو نص عربي";
+        } else if (type === "EAN13") {
+          lbl.textContent = "رقم المنتج (12 رقماً وسيُحسب الرقم 13 تلقائياً، أو 13 رقماً)";
+          inp.placeholder = "مثال: 628100000001";
+        } else if (type === "UPC") {
+          lbl.textContent = "رقم المنتج UPC-A (11 أو 12 رقماً)";
+          inp.placeholder = "مثال: 01234567890";
+        } else if (type === "CODE128") {
+          lbl.textContent = "النص أو الرقم الإنجليزي للجرد والشحن";
+          inp.placeholder = "مثال: INV-2026-001";
+        }
+      }
+    }
+
+    function showGenError(msg) {
+      const el = document.getElementById("genError");
+      el.textContent = "⚠️ " + msg;
+      el.style.display = "block";
+      document.getElementById("genPreviewBox").style.display = "none";
+    }
+
+    function escapeWifi(s) {
+      return String(s || "").replace(/([\\;,:"])/g, "\\$1");
+    }
+
+    function renderQrToCanvas(canvas, text) {
+      if (typeof window.qrcode !== "function") {
+        throw new Error("مكتبة إنشاء QR لم تُحمّل بعد، تأكد من الاتصال بالإنترنت وأعد المحاولة.");
+      }
+      if (window.qrcode.stringToBytesFuncs && window.qrcode.stringToBytesFuncs["UTF-8"]) {
+        window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs["UTF-8"];
+      }
+      const qr = window.qrcode(0, "M");
+      qr.addData(text, "Byte");
+      qr.make();
+
+      const count = qr.getModuleCount();
+      const quiet = 4;
+      const total = count + quiet * 2;
+      const scale = Math.max(6, Math.floor(560 / total));
+      const size = total * scale;
+
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = "#000000";
+
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+          }
+        }
+      }
+    }
+
+    function generateCode() {
+      const type = document.getElementById("genType").value;
+      const canvas = document.getElementById("genCanvas");
+      document.getElementById("genError").style.display = "none";
+
+      try {
+        if (type === "QR_TEXT" || type === "QR_WIFI" || type === "QR_WA") {
+          let payload = "";
+          if (type === "QR_TEXT") {
+            payload = document.getElementById("genTextInput").value.trim();
+            if (!payload) return showGenError("الرجاء إدخال النص أو الرابط أولاً.");
+            lastGenFileName = "qr-code.png";
+          } else if (type === "QR_WIFI") {
+            const ssid = document.getElementById("wifiSsid").value.trim();
+            const pass = document.getElementById("wifiPass").value;
+            const enc = document.getElementById("wifiEnc").value;
+            if (!ssid) return showGenError("الرجاء إدخال اسم شبكة Wi-Fi.");
+            payload = `WIFI:T:${enc};S:${escapeWifi(ssid)};P:${enc === "nopass" ? "" : escapeWifi(pass)};;`;
+            lastGenFileName = "wifi-qr.png";
+          } else if (type === "QR_WA") {
+            const phone = document.getElementById("waPhone").value.replace(/\D/g, "");
+            const msg = document.getElementById("waMsg").value.trim();
+            if (phone.length < 8) return showGenError("الرجاء إدخال رقم جوال صحيح مع رمز الدولة (مثال: 9665XXXXXXXX).");
+            payload = `https://wa.me/${phone}` + (msg ? `?text=${encodeURIComponent(msg)}` : "");
+            lastGenFileName = "whatsapp-qr.png";
+          }
+          renderQrToCanvas(canvas, payload);
+        } else {
+          if (typeof window.JsBarcode !== "function") {
+            return showGenError("مكتبة إنشاء الباركود لم تُحمّل بعد، تأكد من الاتصال بالإنترنت وأعد المحاولة.");
+          }
+          const val = document.getElementById("genTextInput").value.trim();
+          if (!val) return showGenError("الرجاء إدخال الرقم أو النص أولاً.");
+
+          if (type === "EAN13" && !/^\d{12,13}$/.test(val)) {
+            return showGenError("باركود EAN-13 يتطلب 12 أو 13 رقماً إنجليزياً فقط.");
+          }
+          if (type === "UPC" && !/^\d{11,12}$/.test(val)) {
+            return showGenError("باركود UPC-A يتطلب 11 أو 12 رقماً إنجليزياً فقط.");
+          }
+          if (type === "CODE128" && /[^\x20-\x7E]/.test(val)) {
+            return showGenError("باركود Code 128 يدعم الحروف والأرقام الإنجليزية فقط. للنصوص العربية استخدم رمز QR.");
+          }
+
+          window.JsBarcode(canvas, val, {
+            format: type,
+            lineColor: "#000000",
+            background: "#ffffff",
+            width: 2.6,
+            height: 120,
+            displayValue: true,
+            fontSize: 18,
+            margin: 18
+          });
+          lastGenFileName = `${type.toLowerCase()}-${val}.png`;
+        }
+
+        document.getElementById("genPreviewBox").style.display = "block";
+        playBeep();
+      } catch (err) {
+        showGenError("تعذر توليد الباركود: تأكد من صحة رقم التحقق أو البيانات المدخلة.");
+      }
+    }
+
+    function exportGenCanvas(useShare) {
+      const canvas = document.getElementById("genCanvas");
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        if (useShare && navigator.canShare) {
+          const file = new File([blob], lastGenFileName, { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: "الباركود" });
+              return;
+            } catch (e) {
+              if (e.name === "AbortError") return;
+            }
+          }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = lastGenFileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }, "image/png");
+    }
+
+    // =========================================================
+    // 5) إعدادات التطبيق والكاميرا والسجل
     // =========================================================
     (function generateAppIcon() {
       const c = document.createElement("canvas");
@@ -972,6 +1519,7 @@
 
     let currentStream = null;
     let isScanning = false;
+    let wasScanningBeforeSwitch = false;
     let scanTimer = null;
     let isProcessing = false;
     let currentMode = "all";
@@ -1012,7 +1560,7 @@
       const zxingOk = typeof window.ZXing === "object" ? "✅" : "—";
       const res = video.videoWidth ? `${video.videoWidth}×${video.videoHeight}` : "—";
       document.getElementById("diagBar").textContent =
-        `v6 • الدقة: ${res} • منتجات+UPC-E: ✅ | QR: ${qrOk} | إضافي: ${zxingOk} • فحص: ${scanCount}`;
+        `v7 • الدقة: ${res} • منتجات+UPC-E: ✅ | QR: ${qrOk} | إضافي: ${zxingOk} • فحص: ${scanCount}`;
     }
 
     async function initOptionalDetectors() {
@@ -1025,9 +1573,7 @@
         } catch (e) {}
       }
       if (typeof window.ZXing === "object" && window.ZXing.MultiFormatReader) {
-        try {
-          zxingReader = new window.ZXing.MultiFormatReader();
-        } catch (e) {}
+        try { zxingReader = new window.ZXing.MultiFormatReader(); } catch (e) {}
       }
       updateDiag();
     }
@@ -1178,7 +1724,6 @@
         const vw = video.videoWidth;
         const vh = video.videoHeight;
 
-        // 1) قصّ شريط المنتصف فقط لفحص باركود المنتجات بسرعة فائقة
         const bandH = Math.round(vh * (currentMode === "product" ? 0.36 : 0.48));
         const bandY = Math.round((vh - bandH) / 2);
         const bScale = Math.min(1, 960 / vw);
@@ -1217,7 +1762,6 @@
           }
         }
 
-        // 2) فحص QR بدقة خفيفة (480px) كل إطارين فقط حتى لا يبطئ الكاميرا
         if (currentMode === "all" && scanCount % 2 === 0 && typeof window.jsQR === "function") {
           const qScale = Math.min(1, 480 / vw);
           const qw = Math.round(vw * qScale);
@@ -1234,7 +1778,6 @@
           }
         }
 
-        // 3) فحص ZXing كل 10 إطارات على شريط المنتصف لباركود الشحن (Code 128 / Code 39)
         if (scanCount % 10 === 0) {
           const zRes = runZXing(barCanvas);
           if (zRes) {
@@ -1382,8 +1925,18 @@
     function saveToHistory(code, format, country = "") {
       const list = getHistory();
       const time = new Date().toLocaleString("ar-SA", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
-      list.unshift({ code, format, country, time });
+      list.unshift({ code, format, country, productName: "", kcal: "", time });
       if (list.length > 200) list.pop();
+      memoryHistory = list;
+      try { localStorage.setItem("barcode_history", JSON.stringify(list)); } catch (e) {}
+      renderHistory();
+    }
+    function enrichHistoryItem(code, productName, kcal) {
+      const list = getHistory();
+      const item = list.find(it => it.code === code);
+      if (!item) return;
+      if (productName) item.productName = productName;
+      if (kcal) item.kcal = kcal;
       memoryHistory = list;
       try { localStorage.setItem("barcode_history", JSON.stringify(list)); } catch (e) {}
       renderHistory();
@@ -1401,10 +1954,12 @@
       }
       box.innerHTML = list.map((item, idx) => {
         const cName = item.country || (getCountryFromBarcode(item.code, item.format)?.name || "");
+        const extra = [item.productName, item.kcal ? "🔥 " + item.kcal : ""].filter(Boolean).join(" • ");
         return `
           <div class="history-item">
             <div class="history-info">
               <div class="history-code">${escapeHtml(item.code)}</div>
+              ${extra ? `<div class="history-extra">${escapeHtml(extra)}</div>` : ""}
               ${cName ? `<div class="history-country">${escapeHtml(cName)}</div>` : ""}
               <div class="history-meta">${escapeHtml(item.format)} • ${escapeHtml(item.time)}</div>
             </div>
@@ -1425,6 +1980,30 @@
         setTimeout(() => btn.textContent = old, 1400);
       }).catch(() => {});
     }
+
+    // التنقل بين الماسح والإنشاء
+    document.querySelectorAll(".main-nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".main-nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const view = btn.dataset.view;
+        if (view === "generator") {
+          wasScanningBeforeSwitch = isScanning;
+          if (isScanning) stopCamera();
+          document.getElementById("scannerView").style.display = "none";
+          document.getElementById("generatorView").style.display = "block";
+        } else {
+          document.getElementById("generatorView").style.display = "none";
+          document.getElementById("scannerView").style.display = "block";
+          if (wasScanningBeforeSwitch && !isScanning) startCamera();
+        }
+      });
+    });
+
+    document.getElementById("genType").addEventListener("change", updateGenFields);
+    document.getElementById("generateBtn").addEventListener("click", generateCode);
+    document.getElementById("shareGenBtn").addEventListener("click", () => exportGenCanvas(true));
+    document.getElementById("downloadGenBtn").addEventListener("click", () => exportGenCanvas(false));
 
     document.getElementById("toggleScanBtn").addEventListener("click", () => {
       if (isScanning) { stopCamera(); setStatus("تم إيقاف الكاميرا."); }
@@ -1477,10 +2056,10 @@
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const list = getHistory();
       if (!list.length) return alert("السجل فارغ!");
-      let csv = "\uFEFFالرمز,الدولة,النوع,الوقت\n";
+      let csv = "\uFEFFالرمز,اسم المنتج,السعرات,الدولة,النوع,الوقت\n";
       list.forEach(item => {
         const cName = item.country || (getCountryFromBarcode(item.code, item.format)?.name || "");
-        csv += `"${item.code.replace(/"/g, '""')}","${cName.replace(/"/g, '""')}","${item.format}","${item.time}"\n`;
+        csv += `"${item.code.replace(/"/g, '""')}","${(item.productName || "").replace(/"/g, '""')}","${(item.kcal || "").replace(/"/g, '""')}","${cName.replace(/"/g, '""')}","${item.format}","${item.time}"\n`;
       });
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
@@ -1496,6 +2075,7 @@
       }
     });
 
+    updateGenFields();
     renderHistory();
     window.addEventListener("load", () => {
       setTimeout(() => { initOptionalDetectors(); startCamera(); }, 250);
