@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ماسح الباركود الذكي v7</title>
+  <title>ماسح الباركود الذكي v8</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -80,7 +80,6 @@
     }
     .icon-btn.active { background: var(--primary); border-color: var(--primary); }
 
-    /* التبويب الرئيسي: الماسح / الإنشاء */
     .main-nav {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -305,7 +304,7 @@
       line-height: 1.4;
     }
 
-    /* بطاقة المنتج والسعرات الحرارية */
+    /* بطاقة المنتج والسعرات والزيوت والبروتين */
     .product-info-box {
       display: none;
       background: var(--bg);
@@ -326,7 +325,7 @@
       padding: 3px;
       flex-shrink: 0;
     }
-    .product-title { font-weight: 700; color: #f8fafc; font-size: 0.94rem; }
+    .product-title { font-weight: 700; color: #f8fafc; font-size: 0.95rem; }
     .product-sub { color: var(--muted); font-size: 0.79rem; }
     .product-mfg { color: #6ee7b7; font-weight: 600; font-size: 0.8rem; margin-top: 2px; }
 
@@ -347,7 +346,7 @@
     .nutri-score-badge {
       padding: 2px 9px;
       border-radius: 14px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 800;
       color: #fff;
       text-transform: uppercase;
@@ -378,22 +377,37 @@
     }
     .nutri-switch button.active { background: var(--primary); color: #fff; }
 
-    .cal-hero {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(239, 68, 68, 0.12));
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      border-radius: 10px;
-      padding: 9px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    /* بطاقتان بارزتان للسعرات والبروتين */
+    .hero-macros {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
       margin-bottom: 8px;
     }
-    .cal-num { font-size: 1.15rem; font-weight: 800; color: #fcd34d; direction: ltr; }
+    .macro-card {
+      border-radius: 10px;
+      padding: 9px 10px;
+      text-align: center;
+    }
+    .macro-cal {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(239, 68, 68, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+    .macro-pro {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(59, 130, 246, 0.12));
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .macro-label { font-size: 0.74rem; color: #e2e8f0; }
+    .macro-val { font-size: 1.12rem; font-weight: 800; margin-top: 2px; direction: ltr; }
+    .macro-cal .macro-val { color: #fcd34d; }
+    .macro-pro .macro-val { color: #6ee7b7; }
+    .macro-unit-note { font-size: 0.68rem; color: var(--muted); margin-top: 1px; }
 
     .nutri-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
+      margin-bottom: 8px;
     }
     .nutri-cell {
       background: var(--card);
@@ -402,8 +416,57 @@
       padding: 6px 4px;
       text-align: center;
     }
-    .nutri-label { font-size: 0.7rem; color: var(--muted); }
+    .nutri-label { font-size: 0.7rem; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 3px; }
     .nutri-val { font-size: 0.85rem; font-weight: 700; color: #f8fafc; margin-top: 2px; direction: ltr; }
+
+    /* صندوق تحليل الزيوت والدهون */
+    .oils-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-top: 8px;
+    }
+    .oils-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #93c5fd;
+      margin-bottom: 6px;
+    }
+    .oil-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .oil-tag {
+      padding: 3px 8px;
+      border-radius: 14px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #dbeafe;
+    }
+    .oil-tag.warn {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+    .oil-tag.danger {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+    .oil-tag.safe {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+    .oils-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 5px;
+    }
 
     .ingredients-details {
       margin-top: 8px;
@@ -416,6 +479,19 @@
     }
     .ingredients-details summary { cursor: pointer; color: #93c5fd; font-weight: 600; }
     .ingredients-details p { margin: 6px 0 0; line-height: 1.5; color: #cbd5e1; }
+
+    .quick-search-nutri {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
 
     .result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
@@ -459,18 +535,8 @@
       text-align: center;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
     }
-    #genCanvas {
-      max-width: 100%;
-      height: auto;
-      display: block;
-      margin: 0 auto;
-    }
-    .gen-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 12px;
-    }
+    #genCanvas { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .gen-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
     .gen-error {
       display: none;
       margin-top: 10px;
@@ -516,7 +582,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>📷 ماسح الباركود v7</h1>
+      <h1>📷 ماسح الباركود v8</h1>
       <div class="header-actions">
         <button id="switchCamBtn" class="icon-btn" title="تبديل الكاميرا" style="display:none;">🔄</button>
         <button id="soundToggle" class="icon-btn active" title="الصوت">🔊</button>
@@ -524,7 +590,6 @@
       </div>
     </header>
 
-    <!-- التنقل الرئيسي بين الماسح والإنشاء -->
     <div class="main-nav">
       <button class="main-nav-btn active" data-view="scanner">📷 ماسح الباركود</button>
       <button class="main-nav-btn" data-view="generator">✨ إنشاء باركود</button>
@@ -546,7 +611,7 @@
         </div>
       </div>
 
-      <div id="diagBar" class="diag-bar">v7 • جاري فحص المحركات...</div>
+      <div id="diagBar" class="diag-bar">v8 • جاري فحص المحركات...</div>
 
       <div id="zoomBox" class="zoom-box">
         <span>🔍 تقريب</span>
@@ -620,7 +685,6 @@
           </select>
         </div>
 
-        <!-- حقل النص/الأرقام العام -->
         <div id="genStandardFields">
           <div class="field-group">
             <label id="genInputLabel" for="genTextInput">النص أو الرابط</label>
@@ -628,7 +692,6 @@
           </div>
         </div>
 
-        <!-- حقول شبكة Wi-Fi -->
         <div id="genWifiFields" style="display:none;">
           <div class="field-group">
             <label for="wifiSsid">اسم الشبكة (SSID)</label>
@@ -648,7 +711,6 @@
           </div>
         </div>
 
-        <!-- حقول واتساب -->
         <div id="genWaFields" style="display:none;">
           <div class="field-group">
             <label for="waPhone">رقم الجوال مع رمز الدولة (بدون + أو أصفار)</label>
@@ -661,7 +723,6 @@
         </div>
 
         <button id="generateBtn" class="btn" style="width:100%; padding:13px; font-size:0.95rem;">⚡ توليد الرمز الآن</button>
-
         <div id="genError" class="gen-error"></div>
 
         <div id="genPreviewBox" class="gen-preview-box">
@@ -853,16 +914,76 @@
     }
 
     // =========================================================
-    // 2) جلب بيانات المنتج + السعرات والقيم الغذائية
+    // 2) جلب بيانات المنتج + السعرات + البروتين + تحليل الزيوت
     // =========================================================
     let lookupReqId = 0;
     let lastProductData = null;
+    let lastLookupCode = "";
     let nutriMode = "100g";
+
+    const OIL_RULES = [
+      { label: "⚠️ زيوت/دهون مهدرجة", level: "danger", re: /مهدرج|hydrogenated/i },
+      { label: "⚠️ زيت / دهن النخيل", level: "warn", re: /النخيل|نخيل|palm\s*(oil|fat|olein|kernel)|huile de palme/i },
+      { label: "🫒 زيت الزيتون", level: "safe", re: /زيت\s*ال?زيتون|olive\s*oil|huile d'olive/i },
+      { label: "🌻 زيت دوار الشمس", level: "info", re: /دوار\s*الشمس|عباد\s*الشمس|sunflower\s*oil|tournesol/i },
+      { label: "🌽 زيت الذرة", level: "info", re: /زيت\s*ال?ذرة|corn\s*oil|maize\s*oil/i },
+      { label: "🌿 زيت الكانولا / اللفت", level: "info", re: /كانولا|ال?لفت|canola|rapeseed|colza/i },
+      { label: "🫘 زيت الصويا", level: "info", re: /زيت\s*(فول\s*)?ال?صويا|soybean\s*oil|soya\s*oil|soy\s*oil/i },
+      { label: "🥥 زيت جوز الهند", level: "info", re: /جوز\s*الهند|coconut\s*oil|huile de coco/i },
+      { label: "🌰 دهن / زبدة الشيا", level: "info", re: /دهن\s*شيا|زبدة\s*ال?شيا|shea\s*(oil|fat|butter)/i },
+      { label: "🍫 زبدة الكاكاو", level: "info", re: /زبدة\s*ال?كاكاو|cocoa\s*butter|beurre de cacao/i },
+      { label: "🥜 زيت الفول السوداني / السمسم", level: "info", re: /زيت\s*ال?سمسم|زيت\s*الفول\s*السوداني|sesame\s*oil|peanut\s*oil/i },
+      { label: "🌱 زيوت / دهون نباتية", level: "info", re: /زيوت?\s*نباتي|دهون?\s*نباتي|vegetable\s*(oil|fat)|huiles?\s*v[eé]g[eé]tale/i },
+      { label: "🧈 زبدة / دهن حليب", level: "info", re: /دهن\s*(ال?حليب|ال?زبدة)|زبدة\s*نقية|milk\s*fat|butterfat|butter\s*oil/i }
+    ];
+
+    function analyzeOils(product) {
+      const text = [
+        product.ingredients_text_ar || "",
+        product.ingredients_text || ""
+      ].join(" ");
+      const tags = Array.isArray(product.ingredients_analysis_tags) ? product.ingredients_analysis_tags : [];
+
+      const found = [];
+      const seen = new Set();
+
+      const addTag = (label, level) => {
+        if (!seen.has(label)) {
+          seen.add(label);
+          found.push({ label, level });
+        }
+      };
+
+      if (tags.includes("en:palm-oil")) {
+        addTag("⚠️ زيت / دهن النخيل", "warn");
+      } else if (tags.includes("en:palm-oil-free")) {
+        addTag("✅ خالٍ من زيت النخيل", "safe");
+      } else if (tags.includes("en:may-contain-palm-oil")) {
+        addTag("⚠️ قد يحتوي على زيت النخيل", "warn");
+      }
+
+      if (text.trim()) {
+        for (const rule of OIL_RULES) {
+          if (rule.re.test(text)) {
+            addTag(rule.label, rule.level);
+          }
+        }
+      }
+
+      return { items: found, hasIngredientsText: Boolean(text.trim()) };
+    }
 
     function fmtNum(val, unit = "جم", decimals = 1) {
       if (val === undefined || val === null || val === "" || isNaN(Number(val))) return "—";
       const n = Number(val);
       return (n % 1 === 0 ? n.toFixed(0) : n.toFixed(decimals)) + " " + unit;
+    }
+
+    function levelDot(level) {
+      if (level === "low") return "🟢";
+      if (level === "moderate") return "🟡";
+      if (level === "high") return "🔴";
+      return "";
     }
 
     function extractNutrition(nutriments, suffix) {
@@ -873,22 +994,31 @@
       }
       const fat = nutriments["fat_" + suffix];
       const satFat = nutriments["saturated-fat_" + suffix];
+      const transFat = nutriments["trans-fat_" + suffix];
       const carbs = nutriments["carbohydrates_" + suffix];
       const sugars = nutriments["sugars_" + suffix];
+      const fiber = nutriments["fiber_" + suffix];
       const protein = nutriments["proteins_" + suffix];
       let salt = nutriments["salt_" + suffix];
       if ((salt === undefined || salt === null) && nutriments["sodium_" + suffix] !== undefined) {
         salt = Number(nutriments["sodium_" + suffix]) * 2.5;
       }
-      const hasAny = [kcal, fat, carbs, sugars, protein, salt].some(v => v !== undefined && v !== null && v !== "");
+      const hasAny = [kcal, fat, satFat, transFat, carbs, sugars, fiber, protein, salt]
+        .some(v => v !== undefined && v !== null && v !== "");
       if (!hasAny) return null;
-      return { kcal, fat, satFat, carbs, sugars, protein, salt };
+      return { kcal, fat, satFat, transFat, carbs, sugars, fiber, protein, salt };
     }
 
-    function renderProductCard(product) {
+    function renderProductCard(product, code = "") {
       const box = document.getElementById("productInfoBox");
+      const queryCode = code || lastLookupCode;
+
       if (!product) {
-        box.innerHTML = `<span style="color:var(--muted);">ℹ️ لم تتوفر بطاقة تفصيلية لهذا المنتج في قاعدة البيانات المفتوحة — اضغط «بحث عن المنتج» بالأسفل.</span>`;
+        const searchUrl = "https://www.google.com/search?q=" + encodeURIComponent(queryCode + " السعرات الحرارية المكونات");
+        box.innerHTML = `
+          <div style="color:var(--muted);">ℹ️ لم تتوفر بطاقة غذائية لهذا المنتج في قاعدة البيانات المفتوحة.</div>
+          <a class="quick-search-nutri" href="${searchUrl}" target="_blank" rel="noopener">🔥 بحث عن السعرات والمكونات في قوقل</a>
+        `;
         return;
       }
 
@@ -900,6 +1030,7 @@
       const countries = product.countries || "";
       const img = product.image_small_url || "";
       const ns = (product.nutriscore_grade || "").toLowerCase();
+      const levels = product.nutrient_levels || {};
       const ingredients = product.ingredients_text_ar || product.ingredients_text || "";
 
       const n100 = extractNutrition(product.nutriments, "100g");
@@ -911,6 +1042,8 @@
       const modeLabel = nutriMode === "serving"
         ? (servingSize ? `لكل حصة (${servingSize})` : "لكل حصة")
         : "لكل 100 جم / مل";
+
+      const oilAnalysis = analyzeOils(product);
 
       let nutriHtml = "";
       if (activeNutri) {
@@ -927,7 +1060,10 @@
 
         const kcalText = (activeNutri.kcal !== undefined && activeNutri.kcal !== null && !isNaN(Number(activeNutri.kcal)))
           ? `${Math.round(Number(activeNutri.kcal))} kcal`
-          : "غير متوفرة";
+          : "—";
+
+        const proText = fmtNum(activeNutri.protein, "جم");
+        const hasTrans = activeNutri.transFat !== undefined && activeNutri.transFat !== null && !isNaN(Number(activeNutri.transFat));
 
         nutriHtml = `
           <div class="nutri-box">
@@ -936,34 +1072,65 @@
               ${scoreBadge}
             </div>
             ${switchHtml}
-            <div class="cal-hero">
-              <span>السعرات الحرارية (${escapeHtml(modeLabel)})</span>
-              <span class="cal-num">${kcalText}</span>
+            <div class="hero-macros">
+              <div class="macro-card macro-cal">
+                <div class="macro-label">🔥 السعرات الحرارية</div>
+                <div class="macro-val">${kcalText}</div>
+                <div class="macro-unit-note">${escapeHtml(modeLabel)}</div>
+              </div>
+              <div class="macro-card macro-pro">
+                <div class="macro-label">💪 البروتين</div>
+                <div class="macro-val">${proText}</div>
+                <div class="macro-unit-note">${escapeHtml(modeLabel)}</div>
+              </div>
             </div>
             <div class="nutri-grid">
-              <div class="nutri-cell"><div class="nutri-label">السكريات</div><div class="nutri-val">${fmtNum(activeNutri.sugars)}</div></div>
-              <div class="nutri-cell"><div class="nutri-label">الدهون</div><div class="nutri-val">${fmtNum(activeNutri.fat)}</div></div>
-              <div class="nutri-cell"><div class="nutri-label">دهون مشبعة</div><div class="nutri-val">${fmtNum(activeNutri.satFat)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">${levelDot(levels.fat)} الدهون</div><div class="nutri-val">${fmtNum(activeNutri.fat)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">${levelDot(levels["saturated-fat"])} دهون مشبعة</div><div class="nutri-val">${fmtNum(activeNutri.satFat)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">${levelDot(levels.sugars)} السكريات</div><div class="nutri-val">${fmtNum(activeNutri.sugars)}</div></div>
               <div class="nutri-cell"><div class="nutri-label">كربوهيدرات</div><div class="nutri-val">${fmtNum(activeNutri.carbs)}</div></div>
-              <div class="nutri-cell"><div class="nutri-label">بروتين</div><div class="nutri-val">${fmtNum(activeNutri.protein)}</div></div>
-              <div class="nutri-cell"><div class="nutri-label">ملح</div><div class="nutri-val">${fmtNum(activeNutri.salt, "جم", 2)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">ألياف</div><div class="nutri-val">${fmtNum(activeNutri.fiber)}</div></div>
+              <div class="nutri-cell"><div class="nutri-label">${levelDot(levels.salt)} ملح</div><div class="nutri-val">${fmtNum(activeNutri.salt, "جم", 2)}</div></div>
             </div>
-            ${ingredients ? `
-              <details class="ingredients-details">
-                <summary>📝 عرض المكونات</summary>
-                <p>${escapeHtml(ingredients)}</p>
-              </details>
-            ` : ""}
+            ${hasTrans ? `<div class="oils-sub">⚠️ الدهون المتحولة: <strong style="color:#fca5a5;">${fmtNum(activeNutri.transFat, "جم", 2)}</strong></div>` : ""}
           </div>
         `;
-      } else if (ingredients) {
+      } else {
+        const searchUrl = "https://www.google.com/search?q=" + encodeURIComponent(`${name} ${brand} السعرات الحرارية البروتين`);
         nutriHtml = `
-          <details class="ingredients-details" style="margin-top:10px;">
-            <summary>📝 عرض المكونات</summary>
-            <p>${escapeHtml(ingredients)}</p>
-          </details>
+          <div class="nutri-box">
+            <div style="color:var(--muted); font-size:0.79rem;">ℹ️ جدول السعرات والبروتين غير مُدخل لهذا المنتج بعد.</div>
+            <a class="quick-search-nutri" href="${searchUrl}" target="_blank" rel="noopener">🔥 بحث عن السعرات والبروتين في قوقل</a>
+          </div>
         `;
       }
+
+      // صندوق تحليل الزيوت
+      let oilsHtml = "";
+      if (oilAnalysis.items.length > 0) {
+        oilsHtml = `
+          <div class="oils-box">
+            <div class="oils-title">🫒 تحليل الزيوت والدهون</div>
+            <div class="oil-tags">
+              ${oilAnalysis.items.map(o => `<span class="oil-tag ${o.level}">${escapeHtml(o.label)}</span>`).join("")}
+            </div>
+          </div>
+        `;
+      } else if (oilAnalysis.hasIngredientsText) {
+        oilsHtml = `
+          <div class="oils-box">
+            <div class="oils-title">🫒 تحليل الزيوت والدهون</div>
+            <div class="oil-tags"><span class="oil-tag safe">✅ لم يُذكر وجود زيوت مضافة في قائمة المكونات</span></div>
+          </div>
+        `;
+      }
+
+      const ingHtml = ingredients ? `
+        <details class="ingredients-details">
+          <summary>📝 عرض كامل المكونات</summary>
+          <p>${escapeHtml(ingredients)}</p>
+        </details>
+      ` : "";
 
       box.innerHTML = `
         <div class="product-flex">
@@ -976,17 +1143,20 @@
           </div>
         </div>
         ${nutriHtml}
+        ${oilsHtml}
+        ${ingHtml}
       `;
     }
 
     function setNutriMode(mode) {
       nutriMode = mode;
-      if (lastProductData) renderProductCard(lastProductData);
+      if (lastProductData) renderProductCard(lastProductData, lastLookupCode);
     }
 
     async function fetchProductDetails(code, expandedCode = "") {
       const box = document.getElementById("productInfoBox");
       lastProductData = null;
+      lastLookupCode = code;
       nutriMode = "100g";
 
       if (!/^\d{8,14}$/.test(code)) {
@@ -996,9 +1166,9 @@
 
       const reqId = ++lookupReqId;
       box.style.display = "block";
-      box.innerHTML = `<span style="color:var(--muted);">🔎 جاري جلب اسم المنتج والسعرات الحرارية...</span>`;
+      box.innerHTML = `<span style="color:var(--muted);">🔎 جاري جلب اسم المنتج والسعرات والزيوت والبروتين...</span>`;
 
-      const fields = "product_name,product_name_ar,brands,quantity,serving_size,manufacturing_places,origins,countries,image_small_url,nutriscore_grade,nutriments,ingredients_text_ar,ingredients_text";
+      const fields = "product_name,product_name_ar,brands,quantity,serving_size,manufacturing_places,origins,countries,image_small_url,nutriscore_grade,nutrient_levels,nutriments,ingredients_text_ar,ingredients_text,ingredients_analysis_tags";
       const candidates = [];
       if (expandedCode) {
         candidates.push("0" + expandedCode);
@@ -1016,7 +1186,7 @@
         for (const url of urls) {
           try {
             const ctrl = new AbortController();
-            const t = setTimeout(() => ctrl.abort(), 4000);
+            const t = setTimeout(() => ctrl.abort(), 4500);
             const res = await fetch(url, { signal: ctrl.signal });
             clearTimeout(t);
             if (!res.ok) continue;
@@ -1033,16 +1203,16 @@
       if (reqId !== lookupReqId) return;
 
       lastProductData = product;
-      renderProductCard(product);
+      renderProductCard(product, code);
 
-      // تحديث آخر عنصر في السجل باسم المنتج والسعرات
       if (product) {
         const pName = product.product_name_ar || product.product_name || "";
-        const n100 = extractNutrition(product.nutriments, "100g");
-        const kcal = (n100 && n100.kcal !== undefined && !isNaN(Number(n100.kcal)))
-          ? `${Math.round(Number(n100.kcal))} kcal/100g`
-          : "";
-        enrichHistoryItem(code, pName, kcal);
+        const n100 = extractNutrition(product.nutriments, "100g") || extractNutrition(product.nutriments, "serving");
+        const kcal = (n100 && n100.kcal !== undefined && !isNaN(Number(n100.kcal))) ? `${Math.round(Number(n100.kcal))} kcal` : "";
+        const protein = (n100 && n100.protein !== undefined && !isNaN(Number(n100.protein))) ? fmtNum(n100.protein, "جم") : "";
+        const fat = (n100 && n100.fat !== undefined && !isNaN(Number(n100.fat))) ? fmtNum(n100.fat, "جم") : "";
+        const oils = analyzeOils(product).items.map(o => o.label).join(" | ");
+        enrichHistoryItem(code, { productName: pName, kcal, protein, fat, oils });
       }
     }
 
@@ -1560,7 +1730,7 @@
       const zxingOk = typeof window.ZXing === "object" ? "✅" : "—";
       const res = video.videoWidth ? `${video.videoWidth}×${video.videoHeight}` : "—";
       document.getElementById("diagBar").textContent =
-        `v7 • الدقة: ${res} • منتجات+UPC-E: ✅ | QR: ${qrOk} | إضافي: ${zxingOk} • فحص: ${scanCount}`;
+        `v8 • الدقة: ${res} • منتجات+UPC-E: ✅ | QR: ${qrOk} | إضافي: ${zxingOk} • فحص: ${scanCount}`;
     }
 
     async function initOptionalDetectors() {
@@ -1925,18 +2095,21 @@
     function saveToHistory(code, format, country = "") {
       const list = getHistory();
       const time = new Date().toLocaleString("ar-SA", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
-      list.unshift({ code, format, country, productName: "", kcal: "", time });
+      list.unshift({ code, format, country, productName: "", kcal: "", protein: "", fat: "", oils: "", time });
       if (list.length > 200) list.pop();
       memoryHistory = list;
       try { localStorage.setItem("barcode_history", JSON.stringify(list)); } catch (e) {}
       renderHistory();
     }
-    function enrichHistoryItem(code, productName, kcal) {
+    function enrichHistoryItem(code, info) {
       const list = getHistory();
       const item = list.find(it => it.code === code);
       if (!item) return;
-      if (productName) item.productName = productName;
-      if (kcal) item.kcal = kcal;
+      if (info.productName) item.productName = info.productName;
+      if (info.kcal) item.kcal = info.kcal;
+      if (info.protein) item.protein = info.protein;
+      if (info.fat) item.fat = info.fat;
+      if (info.oils) item.oils = info.oils;
       memoryHistory = list;
       try { localStorage.setItem("barcode_history", JSON.stringify(list)); } catch (e) {}
       renderHistory();
@@ -1954,7 +2127,11 @@
       }
       box.innerHTML = list.map((item, idx) => {
         const cName = item.country || (getCountryFromBarcode(item.code, item.format)?.name || "");
-        const extra = [item.productName, item.kcal ? "🔥 " + item.kcal : ""].filter(Boolean).join(" • ");
+        const extra = [
+          item.productName,
+          item.kcal ? "🔥 " + item.kcal : "",
+          item.protein ? "💪 بروتين " + item.protein : ""
+        ].filter(Boolean).join(" • ");
         return `
           <div class="history-item">
             <div class="history-info">
@@ -1981,7 +2158,6 @@
       }).catch(() => {});
     }
 
-    // التنقل بين الماسح والإنشاء
     document.querySelectorAll(".main-nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".main-nav-btn").forEach(b => b.classList.remove("active"));
@@ -2056,10 +2232,11 @@
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const list = getHistory();
       if (!list.length) return alert("السجل فارغ!");
-      let csv = "\uFEFFالرمز,اسم المنتج,السعرات,الدولة,النوع,الوقت\n";
+      let csv = "\uFEFFالرمز,اسم المنتج,السعرات,البروتين,الدهون,الزيوت المكتشفة,الدولة,النوع,الوقت\n";
       list.forEach(item => {
         const cName = item.country || (getCountryFromBarcode(item.code, item.format)?.name || "");
-        csv += `"${item.code.replace(/"/g, '""')}","${(item.productName || "").replace(/"/g, '""')}","${(item.kcal || "").replace(/"/g, '""')}","${cName.replace(/"/g, '""')}","${item.format}","${item.time}"\n`;
+        const esc = v => `"${String(v || "").replace(/"/g, '""')}"`;
+        csv += [esc(item.code), esc(item.productName), esc(item.kcal), esc(item.protein), esc(item.fat), esc(item.oils), esc(cName), esc(item.format), esc(item.time)].join(",") + "\n";
       });
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
