@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ماسح الباركود الذكي v5</title>
+  <title>ماسح الباركود الذكي v6</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -128,8 +128,8 @@
       position: relative;
       transition: width 0.2s, height 0.2s;
     }
-    .guide-box.mode-all { width: 70%; height: 68%; }
-    .guide-box.mode-product { width: 88%; height: 42%; }
+    .guide-box.mode-all { width: 72%; height: 66%; }
+    .guide-box.mode-product { width: 88%; height: 40%; }
 
     .laser {
       position: absolute;
@@ -140,7 +140,7 @@
       background: #ef4444;
       box-shadow: 0 0 8px #ef4444;
       transform: translateY(-50%);
-      opacity: 0.85;
+      opacity: 0.9;
     }
 
     .diag-bar {
@@ -226,12 +226,20 @@
       direction: ltr;
       text-align: center;
       word-break: break-all;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       border: 1px solid var(--card-border);
       user-select: all;
     }
+    .expanded-sub {
+      display: none;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: monospace;
+      direction: ltr;
+      margin-bottom: 10px;
+    }
 
-    /* صندوق الدولة ومعلومات المنتج */
     .country-box {
       display: none;
       background: rgba(59, 130, 246, 0.12);
@@ -275,11 +283,7 @@
       font-size: 0.84rem;
       line-height: 1.6;
     }
-    .product-flex {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
+    .product-flex { display: flex; gap: 10px; align-items: center; }
     .product-thumb {
       width: 58px;
       height: 58px;
@@ -327,7 +331,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>📷 ماسح الباركود v5</h1>
+      <h1>📷 ماسح الباركود v6</h1>
       <div class="header-actions">
         <button id="switchCamBtn" class="icon-btn" title="تبديل الكاميرا" style="display:none;">🔄</button>
         <button id="soundToggle" class="icon-btn active" title="الصوت">🔊</button>
@@ -337,7 +341,7 @@
 
     <div class="mode-tabs">
       <button class="mode-tab active" data-mode="all">الكل (QR + منتجات)</button>
-      <button class="mode-tab" data-mode="product">باركود المنتجات فقط</button>
+      <button class="mode-tab" data-mode="product">باركود المنتجات (أسرع)</button>
     </div>
 
     <div class="scanner-wrapper">
@@ -349,7 +353,7 @@
       </div>
     </div>
 
-    <div id="diagBar" class="diag-bar">v5 • جاري فحص المحركات...</div>
+    <div id="diagBar" class="diag-bar">v6 • جاري فحص المحركات...</div>
 
     <div id="zoomBox" class="zoom-box">
       <span>🔍 تقريب</span>
@@ -374,8 +378,8 @@
       </div>
 
       <div id="resultValue" class="result-value"></div>
+      <div id="expandedSub" class="expanded-sub"></div>
 
-      <!-- بطاقة دولة الباركود (GS1) -->
       <div id="countryBox" class="country-box">
         <div class="country-main">
           <span id="countryName">🌍 جاري التحديد...</span>
@@ -384,7 +388,6 @@
         <div class="country-note">دولة تسجيل الباركود (GS1) — قد يختلف موقع المصنع الفعلي لبعض الشركات العالمية.</div>
       </div>
 
-      <!-- بطاقة بيانات المنتج ومكان التصنيع من قاعدة البيانات -->
       <div id="productInfoBox" class="product-info-box"></div>
 
       <div class="result-actions">
@@ -409,7 +412,7 @@
 
   <script>
     // =========================================================
-    // 1) قاعدة بيانات دول الباركود (GS1) — فورية وبدون إنترنت
+    // 1) قاعدة بيانات دول الباركود (GS1)
     // =========================================================
     const GS1_RANGES = [
       [0, 19, "🇺🇸 الولايات المتحدة وكندا"],
@@ -544,10 +547,47 @@
       [978, 979, "📚 كتب ومنشورات (ISBN)"]
     ];
 
-    function getCountryFromBarcode(code) {
+    function expandUpceString(upce8) {
+      if (!/^[01]\d{7}$/.test(upce8)) return null;
+      const ns = upce8[0];
+      const d = upce8.slice(1, 7).split("").map(Number);
+      const check = upce8[7];
+      let body = "";
+      if (d[5] <= 2) body = `${ns}${d[0]}${d[1]}${d[5]}0000${d[2]}${d[3]}${d[4]}`;
+      else if (d[5] === 3) body = `${ns}${d[0]}${d[1]}${d[2]}00000${d[3]}${d[4]}`;
+      else if (d[5] === 4) body = `${ns}${d[0]}${d[1]}${d[2]}${d[3]}00000${d[4]}`;
+      else body = `${ns}${d[0]}${d[1]}${d[2]}${d[3]}${d[4]}0000${d[5]}`;
+      return body + check;
+    }
+
+    function isValidUpca(upca12) {
+      if (!/^\d{12}$/.test(upca12)) return false;
+      let sum = 0;
+      for (let k = 0; k < 11; k++) {
+        sum += (upca12.charCodeAt(k) - 48) * (k % 2 === 0 ? 3 : 1);
+      }
+      return ((10 - (sum % 10)) % 10) === (upca12.charCodeAt(11) - 48);
+    }
+
+    function getCountryFromBarcode(code, format = "", expanded = "") {
       const clean = String(code || "").trim();
-      if (!/^\d{8}$|^\d{12}$|^\d{13}$/.test(clean)) return null;
-      const ean = clean.length === 12 ? "0" + clean : clean;
+      let ean = "";
+
+      if (expanded && /^\d{12}$/.test(expanded)) {
+        ean = "0" + expanded;
+      } else if (/UPC_E/i.test(format) && /^[01]\d{7}$/.test(clean)) {
+        const exp = expandUpceString(clean);
+        if (exp) ean = "0" + exp;
+      } else if (/^\d{13}$/.test(clean)) {
+        ean = clean;
+      } else if (/^\d{12}$/.test(clean)) {
+        ean = "0" + clean;
+      } else if (/^\d{8}$/.test(clean)) {
+        ean = clean;
+      } else {
+        return null;
+      }
+
       const prefixStr = ean.slice(0, 3);
       const prefixNum = parseInt(prefixStr, 10);
       for (const [start, end, name] of GS1_RANGES) {
@@ -559,7 +599,7 @@
     }
 
     let lookupReqId = 0;
-    async function fetchProductDetails(code) {
+    async function fetchProductDetails(code, expandedCode = "") {
       const box = document.getElementById("productInfoBox");
       if (!/^\d{8,14}$/.test(code)) {
         box.style.display = "none";
@@ -568,35 +608,44 @@
 
       const reqId = ++lookupReqId;
       box.style.display = "block";
-      box.innerHTML = `<span style="color:var(--muted);">🔎 جاري البحث عن اسم المنتج ومكان التصنيع الفعلي...</span>`;
+      box.innerHTML = `<span style="color:var(--muted);">🔎 جاري البحث عن اسم المنتج ومكان التصنيع...</span>`;
 
       const fields = "product_name,product_name_ar,brands,manufacturing_places,origins,countries,image_small_url";
-      const endpoints = [
-        `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`,
-        `https://world.openbeautyfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`,
-        `https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`
-      ];
+      const candidates = [];
+      if (expandedCode) {
+        candidates.push("0" + expandedCode);
+        candidates.push(expandedCode);
+      }
+      candidates.push(code);
+      const uniqueCodes = [...new Set(candidates)];
 
       let product = null;
-      for (const url of endpoints) {
-        try {
-          const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 5000);
-          const res = await fetch(url, { signal: ctrl.signal });
-          clearTimeout(t);
-          if (!res.ok) continue;
-          const json = await res.json();
-          if (json && json.status === 1 && json.product) {
-            product = json.product;
-            break;
-          }
-        } catch (e) {}
+      for (const c of uniqueCodes) {
+        const urls = [
+          `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(c)}.json?fields=${fields}`,
+          `https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(c)}.json?fields=${fields}`
+        ];
+        for (const url of urls) {
+          try {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 3500);
+            const res = await fetch(url, { signal: ctrl.signal });
+            clearTimeout(t);
+            if (!res.ok) continue;
+            const json = await res.json();
+            if (json && json.status === 1 && json.product) {
+              product = json.product;
+              break;
+            }
+          } catch (e) {}
+        }
+        if (product) break;
       }
 
       if (reqId !== lookupReqId) return;
 
       if (!product) {
-        box.innerHTML = `<span style="color:var(--muted);">ℹ️ لم تتوفر بطاقة تفصيلية لهذا المنتج في قاعدة البيانات المفتوحة — يمكنك الضغط على «بحث عن المنتج» بالأسفل.</span>`;
+        box.innerHTML = `<span style="color:var(--muted);">ℹ️ لم تتوفر بطاقة تفصيلية لهذا المنتج في قاعدة البيانات المفتوحة — اضغط «بحث عن المنتج» بالأسفل.</span>`;
         return;
       }
 
@@ -620,7 +669,7 @@
     }
 
     // =========================================================
-    // 2) محرك مدمج لقراءة باركود المنتجات (EAN-13 / UPC-A / EAN-8)
+    // 2) محرك مدمج سريع لقراءة EAN-13 / UPC-A / EAN-8 / UPC-E
     // =========================================================
     const EAN_L = [
       [3,2,1,1], [2,2,2,1], [2,1,2,2], [1,4,1,1], [1,1,3,2],
@@ -631,11 +680,20 @@
       "LLLLLL": 0, "LLGLGG": 1, "LLGGLG": 2, "LLGGGL": 3, "LGLLGG": 4,
       "LGGLLG": 5, "LGGGLL": 6, "LGLGLG": 7, "LGLGGL": 8, "LGGLGL": 9
     };
+    const UPCE_PARITY_0 = {
+      "GGGLLL": 0, "GGLGLL": 1, "GGLLGL": 2, "GGLLLG": 3, "GLGGLL": 4,
+      "GLLGGL": 5, "GLLLGG": 6, "GLGLGL": 7, "GLGLLG": 8, "GLLGLG": 9
+    };
+    const UPCE_PARITY_1 = {
+      "LLLGGG": 0, "LLGLGG": 1, "LLGGLG": 2, "LLGGGL": 3, "LGLLGG": 4,
+      "LGGLLG": 5, "LGGGLL": 6, "LGLGLG": 7, "LGLGGL": 8, "LGGLGL": 9
+    };
 
     function matchEanDigit(d0, d1, d2, d3, allowG) {
       const s = d0 + d1 + d2 + d3;
       if (s <= 0) return null;
-      const n0 = d0 * 7 / s, n1 = d1 * 7 / s, n2 = d2 * 7 / s, n3 = d3 * 7 / s;
+      const inv = 7 / s;
+      const n0 = d0 * inv, n1 = d1 * inv, n2 = d2 * inv, n3 = d3 * inv;
       const e01 = n0 + n1, e12 = n1 + n2, e23 = n2 + n3;
       let bestDigit = -1, bestType = "L", bestErr = 999;
 
@@ -655,31 +713,34 @@
           if (err < bestErr) { bestErr = err; bestDigit = d; bestType = "G"; }
         }
       }
-      if (bestErr > 1.25) return null;
-      return { digit: bestDigit, type: bestType, err: bestErr };
+      if (bestErr > 1.32) return null;
+      return { digit: bestDigit, type: bestType };
     }
 
-    function decodeEanRuns(runs) {
-      for (let i = 0; i <= runs.length - 59; i += 2) {
+    function decode1DRuns(runs) {
+      const rLen = runs.length;
+
+      // 1) EAN-13 / UPC-A (59 مقطعاً)
+      for (let i = 0; i <= rLen - 59; i += 2) {
         const u = (runs[i] + runs[i + 1] + runs[i + 2]) / 3;
         if (u < 1.0) continue;
-        if (runs[i] < 0.4 * u || runs[i] > 2.0 * u ||
-            runs[i + 1] < 0.4 * u || runs[i + 1] > 2.0 * u ||
-            runs[i + 2] < 0.4 * u || runs[i + 2] > 2.0 * u) continue;
+        if (runs[i] < 0.38 * u || runs[i] > 2.1 * u ||
+            runs[i + 1] < 0.38 * u || runs[i + 1] > 2.1 * u ||
+            runs[i + 2] < 0.38 * u || runs[i + 2] > 2.1 * u) continue;
 
         const cAvg = (runs[i + 27] + runs[i + 28] + runs[i + 29] + runs[i + 30] + runs[i + 31]) / 5;
-        if (cAvg < 0.45 * u || cAvg > 2.1 * u) continue;
-        let badCenter = false;
+        if (cAvg < 0.42 * u || cAvg > 2.2 * u) continue;
+        let bad = false;
         for (let c = 27; c <= 31; c++) {
-          if (runs[i + c] < 0.38 * cAvg || runs[i + c] > 2.1 * cAvg) { badCenter = true; break; }
+          if (runs[i + c] < 0.36 * cAvg || runs[i + c] > 2.2 * cAvg) { bad = true; break; }
         }
-        if (badCenter) continue;
+        if (bad) continue;
 
         const eAvg = (runs[i + 56] + runs[i + 57] + runs[i + 58]) / 3;
-        if (eAvg < 0.45 * u || eAvg > 2.1 * u) continue;
-        if (runs[i + 56] < 0.38 * eAvg || runs[i + 56] > 2.1 * eAvg ||
-            runs[i + 57] < 0.38 * eAvg || runs[i + 57] > 2.1 * eAvg ||
-            runs[i + 58] < 0.38 * eAvg || runs[i + 58] > 2.1 * eAvg) continue;
+        if (eAvg < 0.42 * u || eAvg > 2.2 * u) continue;
+        if (runs[i + 56] < 0.36 * eAvg || runs[i + 56] > 2.2 * eAvg ||
+            runs[i + 57] < 0.36 * eAvg || runs[i + 57] > 2.2 * eAvg ||
+            runs[i + 58] < 0.36 * eAvg || runs[i + 58] > 2.2 * eAvg) continue;
 
         const leftDigits = [];
         let parity = "";
@@ -687,7 +748,7 @@
         for (let g = 0; g < 6; g++) {
           const idx = i + 3 + g * 4;
           const s = runs[idx] + runs[idx + 1] + runs[idx + 2] + runs[idx + 3];
-          if (s < 4.2 * u || s > 11.5 * u) { ok = false; break; }
+          if (s < 4.0 * u || s > 12.0 * u) { ok = false; break; }
           const m = matchEanDigit(runs[idx], runs[idx + 1], runs[idx + 2], runs[idx + 3], true);
           if (!m) { ok = false; break; }
           leftDigits.push(m.digit);
@@ -702,7 +763,7 @@
         for (let g = 0; g < 6; g++) {
           const idx = i + 32 + g * 4;
           const s = runs[idx] + runs[idx + 1] + runs[idx + 2] + runs[idx + 3];
-          if (s < 4.2 * cAvg || s > 11.5 * cAvg) { ok = false; break; }
+          if (s < 4.0 * cAvg || s > 12.0 * cAvg) { ok = false; break; }
           const m = matchEanDigit(runs[idx], runs[idx + 1], runs[idx + 2], runs[idx + 3], false);
           if (!m) { ok = false; break; }
           rightDigits.push(m.digit);
@@ -717,17 +778,18 @@
         }
       }
 
-      for (let i = 0; i <= runs.length - 43; i += 2) {
+      // 2) EAN-8 (43 مقطعاً)
+      for (let i = 0; i <= rLen - 43; i += 2) {
         const u = (runs[i] + runs[i + 1] + runs[i + 2]) / 3;
         if (u < 1.0) continue;
-        if (runs[i] < 0.4 * u || runs[i] > 2.0 * u ||
-            runs[i + 1] < 0.4 * u || runs[i + 1] > 2.0 * u ||
-            runs[i + 2] < 0.4 * u || runs[i + 2] > 2.0 * u) continue;
+        if (runs[i] < 0.38 * u || runs[i] > 2.1 * u ||
+            runs[i + 1] < 0.38 * u || runs[i + 1] > 2.1 * u ||
+            runs[i + 2] < 0.38 * u || runs[i + 2] > 2.1 * u) continue;
 
         const cAvg = (runs[i + 19] + runs[i + 20] + runs[i + 21] + runs[i + 22] + runs[i + 23]) / 5;
-        if (cAvg < 0.45 * u || cAvg > 2.1 * u) continue;
+        if (cAvg < 0.42 * u || cAvg > 2.2 * u) continue;
         const eAvg = (runs[i + 40] + runs[i + 41] + runs[i + 42]) / 3;
-        if (eAvg < 0.45 * u || eAvg > 2.1 * u) continue;
+        if (eAvg < 0.42 * u || eAvg > 2.2 * u) continue;
 
         const digs = [];
         let ok = true;
@@ -751,13 +813,56 @@
           return { text: digs.join(""), format: "EAN_8" };
         }
       }
+
+      // 3) UPC-E (33 مقطعاً — للعبوات الصغيرة مثل 0 405180 6)
+      for (let i = 0; i <= rLen - 33; i += 2) {
+        const u = (runs[i] + runs[i + 1] + runs[i + 2]) / 3;
+        if (u < 1.0) continue;
+        if (runs[i] < 0.35 * u || runs[i] > 2.25 * u ||
+            runs[i + 1] < 0.35 * u || runs[i + 1] > 2.25 * u ||
+            runs[i + 2] < 0.35 * u || runs[i + 2] > 2.25 * u) continue;
+
+        const eAvg = (runs[i + 27] + runs[i + 28] + runs[i + 29] + runs[i + 30] + runs[i + 31] + runs[i + 32]) / 6;
+        if (eAvg < 0.38 * u || eAvg > 2.4 * u) continue;
+        let badEnd = false;
+        for (let e = 27; e <= 32; e++) {
+          if (runs[i + e] < 0.34 * eAvg || runs[i + e] > 2.35 * eAvg) { badEnd = true; break; }
+        }
+        if (badEnd) continue;
+
+        const digs = [];
+        let parity = "";
+        let ok = true;
+        for (let g = 0; g < 6; g++) {
+          const idx = i + 3 + g * 4;
+          const s = runs[idx] + runs[idx + 1] + runs[idx + 2] + runs[idx + 3];
+          if (s < 3.8 * u || s > 12.5 * u) { ok = false; break; }
+          const m = matchEanDigit(runs[idx], runs[idx + 1], runs[idx + 2], runs[idx + 3], true);
+          if (!m) { ok = false; break; }
+          digs.push(m.digit);
+          parity += m.type;
+        }
+        if (!ok) continue;
+
+        let ns = -1, check = -1;
+        if (UPCE_PARITY_0[parity] !== undefined) { ns = 0; check = UPCE_PARITY_0[parity]; }
+        else if (UPCE_PARITY_1[parity] !== undefined) { ns = 1; check = UPCE_PARITY_1[parity]; }
+        if (ns < 0) continue;
+
+        const code8 = `${ns}${digs.join("")}${check}`;
+        const upca = expandUpceString(code8);
+        if (upca && isValidUpca(upca)) {
+          return { text: code8, format: "UPC_E", expanded: upca };
+        }
+      }
+
       return null;
     }
 
     function extractRunsFromLuma(luma, len, bias) {
       const prefix = new Int32Array(len + 1);
       for (let x = 0; x < len; x++) prefix[x + 1] = prefix[x] + luma[x];
-      const rad = Math.max(14, Math.min(55, Math.round(len / 20)));
+      const rad = Math.max(12, Math.min(36, Math.round(len / 24)));
       const bin = new Uint8Array(len);
       for (let x = 0; x < len; x++) {
         const l = x > rad ? x - rad : 0;
@@ -777,67 +882,69 @@
       return runs;
     }
 
-    function scanLumaLine(luma, len) {
-      const biases = [5, 11, 1];
+    function scanLumaLine(luma, len, biases) {
       for (let b = 0; b < biases.length; b++) {
         const runs = extractRunsFromLuma(luma, len, biases[b]);
-        if (runs.length < 43) continue;
-        let res = decodeEanRuns(runs);
+        if (runs.length < 33) continue;
+        let res = decode1DRuns(runs);
         if (res) return res;
         const rev = (runs.length % 2 === 0 ? runs.slice(0, -1) : runs.slice()).reverse();
-        res = decodeEanRuns(rev);
+        res = decode1DRuns(rev);
         if (res) return res;
       }
       return null;
     }
 
-    function scanImageForEan(imageData, startRatio = 0.2, endRatio = 0.8, lineCount = 16, includeVertical = false) {
+    // مسح يبدأ من خط المنتصف (الليزر الأحمر) للسرعة القصوى
+    const LIVE_RATIOS = [0.50, 0.44, 0.56, 0.37, 0.63, 0.29, 0.71, 0.20, 0.80];
+
+    function scanImageFor1D(imageData, ratios, biases, includeVertical = false) {
       const { data, width, height } = imageData;
       const votes = new Map();
       const lumaRow = new Uint8Array(width);
 
-      for (let i = 0; i < lineCount; i++) {
-        const ratio = lineCount === 1 ? 0.5 : startRatio + (endRatio - startRatio) * (i / (lineCount - 1));
-        const y = Math.min(height - 1, Math.max(0, Math.floor(height * ratio)));
+      for (let i = 0; i < ratios.length; i++) {
+        const y = Math.min(height - 1, Math.max(0, Math.floor(height * ratios[i])));
         const rowOff = y * width * 4;
         for (let x = 0; x < width; x++) {
           const p = rowOff + x * 4;
           lumaRow[x] = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
         }
-        const res = scanLumaLine(lumaRow, width);
+        const res = scanLumaLine(lumaRow, width, biases);
         if (res) {
-          const count = (votes.get(res.text)?.count || 0) + 1;
-          votes.set(res.text, { count, format: res.format });
-          if (count >= 2) return { text: res.text, format: res.format, strong: true };
+          const prev = votes.get(res.text);
+          const count = (prev ? prev.count : 0) + 1;
+          votes.set(res.text, { count, format: res.format, expanded: res.expanded || "" });
+          if (count >= 2) return { text: res.text, format: res.format, expanded: res.expanded || "", strong: true };
         }
       }
 
       if (includeVertical) {
         const lumaCol = new Uint8Array(height);
-        for (let i = 0; i < lineCount; i++) {
-          const ratio = startRatio + (endRatio - startRatio) * (i / (lineCount - 1));
-          const x = Math.min(width - 1, Math.max(0, Math.floor(width * ratio)));
+        for (let i = 0; i < ratios.length; i++) {
+          const x = Math.min(width - 1, Math.max(0, Math.floor(width * ratios[i])));
           for (let y = 0; y < height; y++) {
             const p = (y * width + x) * 4;
             lumaCol[y] = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
           }
-          const res = scanLumaLine(lumaCol, height);
+          const res = scanLumaLine(lumaCol, height, biases);
           if (res) {
-            const count = (votes.get(res.text)?.count || 0) + 1;
-            votes.set(res.text, { count, format: res.format });
-            if (count >= 2) return { text: res.text, format: res.format, strong: true };
+            const prev = votes.get(res.text);
+            const count = (prev ? prev.count : 0) + 1;
+            votes.set(res.text, { count, format: res.format, expanded: res.expanded || "" });
+            if (count >= 2) return { text: res.text, format: res.format, expanded: res.expanded || "", strong: true };
           }
         }
       }
 
       for (const [text, info] of votes.entries()) {
-        return { text, format: info.format, strong: false };
+        return { text, format: info.format, expanded: info.expanded, strong: false };
       }
       return null;
     }
 
     // =========================================================
-    // 3) إعدادات التطبيق والكاميرا
+    // 3) إعدادات التطبيق والكاميرا السريعة
     // =========================================================
     (function generateAppIcon() {
       const c = document.createElement("canvas");
@@ -858,8 +965,10 @@
     }
 
     const video = document.getElementById("video");
-    const workCanvas = document.createElement("canvas");
-    const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
+    const barCanvas = document.createElement("canvas");
+    const barCtx = barCanvas.getContext("2d", { willReadFrequently: true });
+    const qrCanvas = document.createElement("canvas");
+    const qrCtx = qrCanvas.getContext("2d", { willReadFrequently: true });
 
     let currentStream = null;
     let isScanning = false;
@@ -873,6 +982,7 @@
     let zxingReader = null;
     let videoDevices = [];
     let currentDeviceIdx = -1;
+    let memoryHistory = [];
 
     let lastScannedCode = "";
     let lastScanTime = 0;
@@ -885,7 +995,7 @@
       "UPC_A / EAN_13": "EAN-13 / UPC-A (منتج تجاري)",
       EAN_8: "EAN-8 (منتج صغير)",
       UPC_A: "UPC-A (منتج أمريكي)",
-      UPC_E: "UPC-E (منتج)",
+      UPC_E: "UPC-E (عبوة صغيرة)",
       CODE_128: "Code 128 (شحن/جرد)",
       CODE_39: "Code 39",
       ITF: "ITF (كرتون/جملة)"
@@ -902,7 +1012,7 @@
       const zxingOk = typeof window.ZXing === "object" ? "✅" : "—";
       const res = video.videoWidth ? `${video.videoWidth}×${video.videoHeight}` : "—";
       document.getElementById("diagBar").textContent =
-        `v5 • الدقة: ${res} • منتجات: ✅ | QR: ${qrOk} | إضافي: ${zxingOk} • فحص: ${scanCount}`;
+        `v6 • الدقة: ${res} • منتجات+UPC-E: ✅ | QR: ${qrOk} | إضافي: ${zxingOk} • فحص: ${scanCount}`;
     }
 
     async function initOptionalDetectors() {
@@ -917,9 +1027,6 @@
       if (typeof window.ZXing === "object" && window.ZXing.MultiFormatReader) {
         try {
           zxingReader = new window.ZXing.MultiFormatReader();
-          const hints = new Map();
-          hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
-          zxingReader.setHints(hints);
         } catch (e) {}
       }
       updateDiag();
@@ -1018,7 +1125,7 @@
       await new Promise(resolve => {
         if (video.readyState >= 2 && video.videoWidth > 0) return resolve();
         video.onloadedmetadata = () => resolve();
-        setTimeout(resolve, 1200);
+        setTimeout(resolve, 1000);
       });
 
       try {
@@ -1035,7 +1142,7 @@
       await listVideoDevices();
       setupTrackFeatures();
       updateDiag();
-      scheduleNextScan(150);
+      scheduleNextScan(40);
     }
 
     function stopCamera() {
@@ -1053,7 +1160,7 @@
       document.getElementById("toggleScanBtn").textContent = "▶️ تشغيل";
     }
 
-    function scheduleNextScan(delay = 140) {
+    function scheduleNextScan(delay = 35) {
       if (!isScanning) return;
       scanTimer = setTimeout(scanFrame, delay);
     }
@@ -1061,7 +1168,7 @@
     async function scanFrame() {
       if (!isScanning || isProcessing) return;
       if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
-        return scheduleNextScan(200);
+        return scheduleNextScan(80);
       }
 
       isProcessing = true;
@@ -1070,68 +1177,81 @@
       try {
         const vw = video.videoWidth;
         const vh = video.videoHeight;
-        const scale = Math.min(1, 1080 / vw);
-        const w = Math.round(vw * scale);
-        const h = Math.round(vh * scale);
 
-        workCanvas.width = w;
-        workCanvas.height = h;
-        workCtx.drawImage(video, 0, 0, w, h);
+        // 1) قصّ شريط المنتصف فقط لفحص باركود المنتجات بسرعة فائقة
+        const bandH = Math.round(vh * (currentMode === "product" ? 0.36 : 0.48));
+        const bandY = Math.round((vh - bandH) / 2);
+        const bScale = Math.min(1, 960 / vw);
+        const bw = Math.round(vw * bScale);
+        const bh = Math.round(bandH * bScale);
+
+        barCanvas.width = bw;
+        barCanvas.height = bh;
+        barCtx.drawImage(video, 0, bandY, vw, bandH, 0, 0, bw, bh);
 
         if (nativeDetector) {
           try {
-            const found = await nativeDetector.detect(workCanvas);
+            const found = await nativeDetector.detect(barCanvas);
             if (found && found.length) {
-              onScanSuccess(found[0].rawValue, String(found[0].format || "BARCODE").toUpperCase());
+              const fmt = String(found[0].format || "BARCODE").toUpperCase();
+              const exp = fmt === "UPC_E" ? (expandUpceString(found[0].rawValue) || "") : "";
+              onScanSuccess(found[0].rawValue, fmt, exp);
               isProcessing = false; updateDiag();
-              return scheduleNextScan(450);
+              return scheduleNextScan(350);
             }
           } catch (e) {}
         }
 
-        const imgData = workCtx.getImageData(0, 0, w, h);
-
-        const sRatio = currentMode === "product" ? 0.28 : 0.18;
-        const eRatio = currentMode === "product" ? 0.72 : 0.82;
-        const eanRes = scanImageForEan(imgData, sRatio, eRatio, 18, false);
-        if (eanRes) {
+        const barImg = barCtx.getImageData(0, 0, bw, bh);
+        const res1D = scanImageFor1D(barImg, LIVE_RATIOS, [5, 10], false);
+        if (res1D) {
           const now = Date.now();
-          if (eanRes.strong || (eanRes.text === softPendingCode && now - softPendingTime < 1600)) {
+          if (res1D.strong || (res1D.text === softPendingCode && now - softPendingTime < 1500)) {
             softPendingCode = "";
-            onScanSuccess(eanRes.text, eanRes.format);
+            onScanSuccess(res1D.text, res1D.format, res1D.expanded);
             isProcessing = false; updateDiag();
-            return scheduleNextScan(450);
+            return scheduleNextScan(350);
           } else {
-            softPendingCode = eanRes.text;
+            softPendingCode = res1D.text;
             softPendingTime = now;
           }
         }
 
-        if (currentMode === "all" && typeof window.jsQR === "function") {
-          const qr = window.jsQR(imgData.data, w, h, { inversionAttempts: "attemptBoth" });
+        // 2) فحص QR بدقة خفيفة (480px) كل إطارين فقط حتى لا يبطئ الكاميرا
+        if (currentMode === "all" && scanCount % 2 === 0 && typeof window.jsQR === "function") {
+          const qScale = Math.min(1, 480 / vw);
+          const qw = Math.round(vw * qScale);
+          const qh = Math.round(vh * qScale);
+          qrCanvas.width = qw;
+          qrCanvas.height = qh;
+          qrCtx.drawImage(video, 0, 0, qw, qh);
+          const qImg = qrCtx.getImageData(0, 0, qw, qh);
+          const qr = window.jsQR(qImg.data, qw, qh, { inversionAttempts: "attemptBoth" });
           if (qr && qr.data) {
-            onScanSuccess(qr.data, "QR_CODE");
+            onScanSuccess(qr.data, "QR_CODE", "");
             isProcessing = false; updateDiag();
-            return scheduleNextScan(450);
+            return scheduleNextScan(350);
           }
         }
 
-        if (scanCount % 4 === 0) {
-          const zRes = runZXing(workCanvas);
+        // 3) فحص ZXing كل 10 إطارات على شريط المنتصف لباركود الشحن (Code 128 / Code 39)
+        if (scanCount % 10 === 0) {
+          const zRes = runZXing(barCanvas);
           if (zRes) {
-            onScanSuccess(zRes.text, zRes.format);
+            const exp = /UPC_E/i.test(zRes.format) ? (expandUpceString(zRes.text) || "") : "";
+            onScanSuccess(zRes.text, zRes.format, exp);
             isProcessing = false; updateDiag();
-            return scheduleNextScan(450);
+            return scheduleNextScan(350);
           }
         }
       } catch (e) {}
 
-      updateDiag();
+      if (scanCount % 3 === 0) updateDiag();
       isProcessing = false;
-      scheduleNextScan(140);
+      scheduleNextScan(35);
     }
 
-    function onScanSuccess(decodedText, rawFormat) {
+    function onScanSuccess(decodedText, rawFormat, expandedCode = "") {
       const text = String(decodedText || "").trim();
       if (!text) return;
       const now = Date.now();
@@ -1144,17 +1264,27 @@
 
       const fmtKey = String(rawFormat || "BARCODE").toUpperCase();
       const friendly = formatLabels[fmtKey] || fmtKey;
-      const countryInfo = getCountryFromBarcode(text);
+      const exp = expandedCode || (/UPC_E/i.test(fmtKey) ? (expandUpceString(text) || "") : "");
+      const countryInfo = getCountryFromBarcode(text, fmtKey, exp);
 
       setStatus("✅ تم قراءة: " + text + (countryInfo ? " (" + countryInfo.name + ")" : ""), "ok");
-      displayResult(text, friendly, countryInfo);
+      displayResult(text, friendly, countryInfo, exp);
       saveToHistory(text, friendly, countryInfo ? countryInfo.name : "");
+      updateDiag();
     }
 
-    function displayResult(text, formatName, countryInfo) {
+    function displayResult(text, formatName, countryInfo, expandedCode = "") {
       document.getElementById("resultValue").textContent = text;
       document.getElementById("resultFormat").textContent = formatName;
       document.getElementById("resultCard").style.display = "block";
+
+      const expEl = document.getElementById("expandedSub");
+      if (expandedCode) {
+        expEl.textContent = "الرقم الكامل (UPC-A): " + expandedCode;
+        expEl.style.display = "block";
+      } else {
+        expEl.style.display = "none";
+      }
 
       const countryBox = document.getElementById("countryBox");
       if (countryInfo) {
@@ -1165,14 +1295,15 @@
         countryBox.style.display = "none";
       }
 
-      fetchProductDetails(text);
+      fetchProductDetails(text, expandedCode);
 
       const actionBtn = document.getElementById("actionLinkBtn");
       if (/^https?:\/\//i.test(text)) {
         actionBtn.href = text;
         actionBtn.textContent = "🌐 فتح الرابط";
       } else {
-        actionBtn.href = "https://www.google.com/search?q=" + encodeURIComponent(text);
+        const searchTerm = expandedCode ? `${expandedCode} OR ${text}` : text;
+        actionBtn.href = "https://www.google.com/search?q=" + encodeURIComponent(searchTerm);
         actionBtn.textContent = "🔍 بحث عن المنتج";
       }
     }
@@ -1199,23 +1330,32 @@
             try {
               const found = await nativeDetector.detect(c);
               if (found && found.length) {
-                onScanSuccess(found[0].rawValue, String(found[0].format || "IMAGE").toUpperCase());
+                const fmt = String(found[0].format || "IMAGE").toUpperCase();
+                const exp = fmt === "UPC_E" ? (expandUpceString(found[0].rawValue) || "") : "";
+                onScanSuccess(found[0].rawValue, fmt, exp);
                 return;
               }
             } catch (e) {}
           }
 
           const imgData = ctx.getImageData(0, 0, w, h);
-          const eanRes = scanImageForEan(imgData, 0.08, 0.92, 48, true);
-          if (eanRes) { onScanSuccess(eanRes.text, eanRes.format); return; }
+          const photoRatios = [];
+          for (let i = 0; i < 42; i++) photoRatios.push(0.08 + (0.84 * i) / 41);
+
+          const res1D = scanImageFor1D(imgData, photoRatios, [5, 11, 1], true);
+          if (res1D) { onScanSuccess(res1D.text, res1D.format, res1D.expanded); return; }
 
           if (typeof window.jsQR === "function") {
             const qr = window.jsQR(imgData.data, w, h, { inversionAttempts: "attemptBoth" });
-            if (qr && qr.data) { onScanSuccess(qr.data, "QR_CODE"); return; }
+            if (qr && qr.data) { onScanSuccess(qr.data, "QR_CODE", ""); return; }
           }
 
           const zRes = runZXing(c);
-          if (zRes) { onScanSuccess(zRes.text, zRes.format); return; }
+          if (zRes) {
+            const exp = /UPC_E/i.test(zRes.format) ? (expandUpceString(zRes.text) || "") : "";
+            onScanSuccess(zRes.text, zRes.format, exp);
+            return;
+          }
 
           setStatus("⚠️ لم يتم العثور على باركود واضح في الصورة. جرّب تقريب الكاميرا على الباركود وحده بإضاءة جيدة.", "error");
         } finally {
@@ -1230,15 +1370,22 @@
     }
 
     function getHistory() {
-      try { return JSON.parse(localStorage.getItem("barcode_history") || "[]"); }
-      catch (e) { return []; }
+      try {
+        const stored = localStorage.getItem("barcode_history");
+        if (stored) {
+          memoryHistory = JSON.parse(stored);
+          return memoryHistory;
+        }
+      } catch (e) {}
+      return memoryHistory;
     }
     function saveToHistory(code, format, country = "") {
       const list = getHistory();
       const time = new Date().toLocaleString("ar-SA", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
       list.unshift({ code, format, country, time });
       if (list.length > 200) list.pop();
-      localStorage.setItem("barcode_history", JSON.stringify(list));
+      memoryHistory = list;
+      try { localStorage.setItem("barcode_history", JSON.stringify(list)); } catch (e) {}
       renderHistory();
     }
     function escapeHtml(s) {
@@ -1253,7 +1400,7 @@
         return;
       }
       box.innerHTML = list.map((item, idx) => {
-        const cName = item.country || (getCountryFromBarcode(item.code)?.name || "");
+        const cName = item.country || (getCountryFromBarcode(item.code, item.format)?.name || "");
         return `
           <div class="history-item">
             <div class="history-info">
@@ -1332,7 +1479,7 @@
       if (!list.length) return alert("السجل فارغ!");
       let csv = "\uFEFFالرمز,الدولة,النوع,الوقت\n";
       list.forEach(item => {
-        const cName = item.country || (getCountryFromBarcode(item.code)?.name || "");
+        const cName = item.country || (getCountryFromBarcode(item.code, item.format)?.name || "");
         csv += `"${item.code.replace(/"/g, '""')}","${cName.replace(/"/g, '""')}","${item.format}","${item.time}"\n`;
       });
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -1343,14 +1490,15 @@
     });
     document.getElementById("clearHistoryBtn").addEventListener("click", () => {
       if (confirm("هل تريد حذف جميع السجلات المحفوظة؟")) {
-        localStorage.removeItem("barcode_history");
+        memoryHistory = [];
+        try { localStorage.removeItem("barcode_history"); } catch (e) {}
         renderHistory();
       }
     });
 
     renderHistory();
     window.addEventListener("load", () => {
-      setTimeout(() => { initOptionalDetectors(); startCamera(); }, 300);
+      setTimeout(() => { initOptionalDetectors(); startCamera(); }, 250);
     });
   </script>
 </body>
