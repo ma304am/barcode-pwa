@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ماسح الباركود الذكي</title>
+
+  <!-- إعدادات تحويل الموقع إلى تطبيق آيفون مستقل (PWA) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ماسح الباركود" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <link rel="manifest" href="manifest.json" />
+  <link id="apple-icon" rel="apple-touch-icon" href="" />
+
+  <!-- مكتبة قراءة QR والباركود التجاري -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-top: calc(env(safe-area-inset-top) + 12px);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+      padding-left: 16px;
+      padding-right: 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .icon-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* أزرار اختيار وضع المسح */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      margin-bottom: 14px;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .mode-tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* صندوق الكاميرا */
+    .scanner-wrapper {
+      position: relative;
+      background: #000;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid var(--card-border);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      margin-bottom: 14px;
+    }
+
+    #reader {
+      width: 100%;
+      min-height: 270px;
+    }
+
+    #reader video {
+      object-fit: cover !important;
+      border-radius: 16px;
+    }
+
+    .scanner-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #fff;
+      background: var(--primary);
+      transition: opacity 0.2s;
+    }
+
+    .btn:active {
+      opacity: 0.8;
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+    }
+
+    .btn-success {
+      background: var(--success);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    /* بطاقة النتيجة */
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--success);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: none;
+      animation: popIn 0.25s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.96); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .result-value {
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 10px;
+      font-family: monospace;
+      font-size: 1.1rem;
+      direction: ltr;
+      text-align: center;
+      word-break: break-all;
+      margin-bottom: 12px;
+      border: 1px solid var(--card-border);
+      user-select: all;
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* قسم السجل */
+    .history-section {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .history-header h2 {
+      font-size: 1rem;
+      margin: 0;
+    }
+
+    .history-tools {
+      display: flex;
+      gap: 6px;
+    }
+
+    .small-btn {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .history-info {
+      overflow: hidden;
+    }
+
+    .history-code {
+      font-family: monospace;
+      font-size: 0.95rem;
+      direction: ltr;
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    .history-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .error-banner {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 16px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📷 ماسح الباركود</h1>
+      <div class="header-actions">
+        <button id="soundToggle" class="icon-btn active" title="الصوت">🔊</button>
+        <button id="torchToggle" class="icon-btn" title="الكشاف" style="display:none;">🔦</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner"></div>
+
+    <!-- اختيار وضع العدسة -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="all">الكل (QR + منتجات)</button>
+      <button class="mode-tab" data-mode="product">باركود المنتجات (عريض)</button>
+    </div>
+
+    <!-- منطقة الكاميرا -->
+    <div class="scanner-wrapper">
+      <div id="reader"></div>
+    </div>
+
+    <!-- أزرار التحكم -->
+    <div class="scanner-controls">
+      <button id="toggleScanBtn" class="btn">⏹️ إيقاف الكاميرا</button>
+      <label for="fileInput" class="btn btn-secondary">🖼️ مسح من صورة</label>
+      <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+    </div>
+
+    <!-- بطاقة نتيجة المسح -->
+    <div id="resultCard" class="result-card">
+      <div class="result-header">
+        <span style="font-weight:700; font-size:0.9rem;">✅ تم المسح بنجاح</span>
+        <span id="resultFormat" class="badge">QR_CODE</span>
+      </div>
+      <div id="resultValue" class="result-value"></div>
+      <div class="result-actions">
+        <button id="copyBtn" class="btn btn-secondary">📋 نسخ</button>
+        <a id="actionLinkBtn" href="#" target="_blank" rel="noopener" class="btn btn-success" style="text-decoration:none;">🔍 بحث عن المنتج</a>
+      </div>
+    </div>
+
+    <!-- سجل عمليات المسح -->
+    <div class="history-section">
+      <div class="history-header">
+        <h2>📋 السجل (<span id="historyCount">0</span>)</h2>
+        <div class="history-tools">
+          <button id="exportCsvBtn" class="btn btn-secondary small-btn">📥 تصدير Excel</button>
+          <button id="clearHistoryBtn" class="btn btn-danger small-btn">🗑️ مسح</button>
+        </div>
+      </div>
+      <div id="historyList" class="history-list">
+        <div class="empty-msg">لا توجد عمليات مسح سابقة</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. توليد أيقونة التطبيق تلقائياً للآيفون بدون الحاجة لملفات صور خارجية
+    (function generateAppIcon() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, 512, 512);
+
+      // إطار أزرق
+      ctx.strokeStyle = "#3b82f6";
+      ctx.lineWidth = 24;
+      ctx.strokeRect(48, 48, 416, 416);
+
+      // خطوط باركود
+      ctx.fillStyle = "#f8fafc";
+      const bars = [110, 145, 170, 215, 240, 285, 325, 355, 385];
+      const widths = [18, 10, 26, 12, 24, 14, 10, 22, 12];
+      bars.forEach((x, i) => {
+        ctx.fillRect(x, 140, widths[i], 232);
+      });
+
+      // خط ليزر أحمر
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(75, 250, 362, 12);
+
+      document.getElementById("apple-icon").href = canvas.toDataURL("image/png");
+    })();
+
+    // 2. تسجيل Service Worker لدعم PWA
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    // 3. إعدادات الماسح والأصوات
+    let html5QrCode = null;
+    let isScanning = false;
+    let currentMode = "all";
+    let soundEnabled = true;
+    let torchOn = false;
+    let lastScannedCode = "";
+    let lastScanTime = 0;
+
+    const supportedFormats = [
+      Html5QrcodeSupportedFormats.QR_CODE,
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.ITF
+    ];
+
+    const formatLabels = {
+      QR_CODE: "رمز QR",
+      EAN_13: "EAN-13 (منتج تجاري)",
+      EAN_8: "EAN-8 (منتج صغير)",
+      UPC_A: "UPC-A (منتج أمريكي)",
+      UPC_E: "UPC-E (منتج)",
+      CODE_128: "Code 128 (شحن/جرد)",
+      CODE_39: "Code 39",
+      ITF: "ITF (كرتون/جملة)"
+    };
+
+    function playBeep() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1050, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+      } catch (e) {}
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById("errorBanner");
+      banner.textContent = msg;
+      banner.style.display = "block";
+    }
+
+    function hideError() {
+      document.getElementById("errorBanner").style.display = "none";
+    }
+
+    async function startScanner() {
+      hideError();
+      if (!window.isSecureContext) {
+        showError("⚠️ تنبيه مهم للآيفون: الكاميرا لا تعمل إلا عبر رابط آمن HTTPS. تأكد من فتح التطبيق عبر رابط https://");
+        return;
+      }
+
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader", {
+          formatsToSupport: supportedFormats,
+          verbose: false
+        });
+      }
+
+      const qrboxConfig = currentMode === "product"
+        ? { width: 290, height: 130 }
+        : { width: 250, height: 220 };
+
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          {
+            fps: 15,
+            qrbox: qrboxConfig,
+            aspectRatio: 1.2
+          },
+          onScanSuccess,
+          () => {}
+        );
+        isScanning = true;
+        document.getElementById("toggleScanBtn").textContent = "⏹️ إيقاف الكاميرا";
+        checkTorchSupport();
+      } catch (err) {
+        isScanning = false;
+        document.getElementById("toggleScanBtn").textContent = "▶️ تشغيل الكاميرا";
+        showError("تعذر تشغيل الكاميرا. تأكد من السماح بصلاحية الكاميرا لمتصفح Safari من إعدادات الآيفون.");
+      }
+    }
+
+    async function stopScanner() {
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+        } catch (e) {}
+        isScanning = false;
+        torchOn = false;
+        document.getElementById("torchToggle").classList.remove("active");
+        document.getElementById("torchToggle").style.display = "none";
+        document.getElementById("toggleScanBtn").textContent = "▶️ تشغيل الكاميرا";
+      }
+    }
+
+    function checkTorchSupport() {
+      try {
+        const caps = html5QrCode.getRunningTrackCameraCapabilities();
+        if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
+          document.getElementById("torchToggle").style.display = "inline-block";
+        }
+      } catch (e) {}
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+      const now = Date.now();
+      // منع التكرار السريع لنفس الباركود خلال ثانيتين ونصف
+      if (decodedText === lastScannedCode && now - lastScanTime < 2500) {
+        return;
+      }
+      lastScannedCode = decodedText;
+      lastScanTime = now;
+
+      playBeep();
+      if (navigator.vibrate) navigator.vibrate(100);
+
+      const rawFormat = decodedResult?.result?.format?.formatName || "BARCODE";
+      const friendlyFormat = formatLabels[rawFormat] || rawFormat;
+
+      displayResult(decodedText, friendlyFormat);
+      saveToHistory(decodedText, friendlyFormat);
+    }
+
+    function displayResult(text, formatName) {
+      const card = document.getElementById("resultCard");
+      const valEl = document.getElementById("resultValue");
+      const fmtEl = document.getElementById("resultFormat");
+      const actionBtn = document.getElementById("actionLinkBtn");
+
+      valEl.textContent = text;
+      fmtEl.textContent = formatName;
+      card.style.display = "block";
+
+      const isUrl = /^https?:\/\//i.test(text.trim());
+      if (isUrl) {
+        actionBtn.href = text.trim();
+        actionBtn.textContent = "🌐 فتح الرابط";
+      } else {
+        actionBtn.href = "https://www.google.com/search?q=" + encodeURIComponent(text.trim());
+        actionBtn.textContent = "🔍 بحث عن المنتج";
+      }
+    }
+
+    // 4. إدارة السجل والتصدير
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem("barcode_history") || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveToHistory(code, format) {
+      const list = getHistory();
+      const timeStr = new Date().toLocaleString("ar-SA", {
+        hour: "2-digit",
+        minute: "2-digit",
+        day: "2-digit",
+        month: "2-digit"
+      });
+      list.unshift({ code, format, time: timeStr });
+      if (list.length > 200) list.pop();
+      localStorage.setItem("barcode_history", JSON.stringify(list));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = getHistory();
+      const container = document.getElementById("historyList");
+      document.getElementById("historyCount").textContent = list.length;
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="empty-msg">لا توجد عمليات مسح سابقة</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => `
+        <div class="history-item">
+          <div class="history-info">
+            <div class="history-code">${escapeHtml(item.code)}</div>
+            <div class="history-meta">${escapeHtml(item.format)} • ${escapeHtml(item.time)}</div>
+          </div>
+          <button class="icon-btn small-btn" onclick="copyText('${escapeJs(item.code)}')">نسخ</button>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        const copyBtn = document.getElementById("copyBtn");
+        const old = copyBtn.textContent;
+        copyBtn.textContent = "✔️ تم النسخ";
+        setTimeout(() => copyBtn.textContent = old, 1500);
+      });
+    }
+
+    // 5. أحداث الأزرار
+    document.getElementById("toggleScanBtn").addEventListener("click", () => {
+      if (isScanning) stopScanner();
+      else startScanner();
+    });
+
+    document.getElementById("soundToggle").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? "🔊" : "🔇";
+      e.target.classList.toggle("active", soundEnabled);
+    });
+
+    document.getElementById("torchToggle").addEventListener("click", async (e) => {
+      if (!html5QrCode || !isScanning) return;
+      try {
+        torchOn = !torchOn;
+        await html5QrCode.getRunningTrackCameraCapabilities().torchFeature().apply(torchOn);
+        e.target.classList.toggle("active", torchOn);
+      } catch (err) {}
+    });
+
+    document.querySelectorAll(".mode-tab").forEach(tab => {
+      tab.addEventListener("click", async () => {
+        document.querySelectorAll(".mode-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentMode = tab.dataset.mode;
+        if (isScanning) {
+          await stopScanner();
+          startScanner();
+        }
+      });
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      copyText(document.getElementById("resultValue").textContent);
+    });
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (isScanning) await stopScanner();
+
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader", { formatsToSupport: supportedFormats, verbose: false });
+      }
+
+      try {
+        const result = await html5QrCode.scanFileV2(file, true);
+        const rawFormat = result?.result?.format?.formatName || "IMAGE";
+        const friendlyFormat = formatLabels[rawFormat] || rawFormat;
+        playBeep();
+        displayResult(result.decodedText, friendlyFormat);
+        saveToHistory(result.decodedText, friendlyFormat);
+      } catch (err) {
+        showError("لم يتم العثور على باركود واضح في هذه الصورة.");
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const list = getHistory();
+      if (!list.length) return alert("السجل فارغ!");
+      let csv = "\uFEFFالرمز,النوع,الوقت\n";
+      list.forEach(item => {
+        csv += `"${item.code.replace(/"/g, '""')}","${item.format}","${item.time}"\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "barcode_scans.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      if (confirm("هل تريد حذف جميع السجلات المحفوظة؟")) {
+        localStorage.removeItem("barcode_history");
+        renderHistory();
+      }
+    });
+
+    // التشغيل عند فتح التطبيق
+    renderHistory();
+    window.addEventListener("load", startScanner);
+  </script>
+</body>
+</html>
