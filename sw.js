@@ -1,4 +1,4 @@
-const CACHE_NAME = "barcode-pwa-v6";
+const CACHE_NAME = "barcode-pwa-v7";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
